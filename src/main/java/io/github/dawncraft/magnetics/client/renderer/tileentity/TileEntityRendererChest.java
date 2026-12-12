@@ -2,12 +2,12 @@ package io.github.dawncraft.magnetics.client.renderer.tileentity;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.tileentity.TileEntityMagnetChest;
-import net.minecraft.client.renderer.Atlases;
-import net.minecraft.client.renderer.model.RenderMaterial;
-import net.minecraft.client.renderer.tileentity.ChestTileEntityRenderer;
-import net.minecraft.client.renderer.tileentity.TileEntityRendererDispatcher;
-import net.minecraft.state.properties.ChestType;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.client.renderer.Sheets;
+import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
+import net.minecraft.client.renderer.blockentity.ChestRenderer;
+import net.minecraft.client.resources.model.Material;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -17,23 +17,23 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * @author QingChenW
  */
 @OnlyIn(Dist.CLIENT)
-public class TileEntityRendererChest extends ChestTileEntityRenderer<TileEntityMagnetChest>
+public class TileEntityRendererChest extends ChestRenderer<TileEntityMagnetChest>
 {
     public static final ResourceLocation TEXTURE_SINGLE = new ResourceLocation(MagneticsMod.MODID, "entity/chest/magnetic");
     public static final ResourceLocation TEXTURE_LEFT = new ResourceLocation(MagneticsMod.MODID, "entity/chest/magnetic_left");
     public static final ResourceLocation TEXTURE_RIGHT = new ResourceLocation(MagneticsMod.MODID, "entity/chest/magnetic_right");
 
-    private static final RenderMaterial MATERIAL_SINGLE = new RenderMaterial(Atlases.CHEST_SHEET, TEXTURE_SINGLE);
-    private static final RenderMaterial MATERIAL_LEFT = new RenderMaterial(Atlases.CHEST_SHEET, TEXTURE_LEFT);
-    private static final RenderMaterial MATERIAL_RIGHT = new RenderMaterial(Atlases.CHEST_SHEET, TEXTURE_RIGHT);
+    private static final Material MATERIAL_SINGLE = new Material(Sheets.CHEST_SHEET, TEXTURE_SINGLE);
+    private static final Material MATERIAL_LEFT = new Material(Sheets.CHEST_SHEET, TEXTURE_LEFT);
+    private static final Material MATERIAL_RIGHT = new Material(Sheets.CHEST_SHEET, TEXTURE_RIGHT);
 
-    public TileEntityRendererChest(TileEntityRendererDispatcher dispatcher)
+    public TileEntityRendererChest(BlockEntityRendererProvider.Context context)
     {
-        super(dispatcher);
+        super(context);
     }
 
     @Override
-    protected RenderMaterial getMaterial(TileEntityMagnetChest tileEntity, ChestType chestType)
+    protected Material getMaterial(TileEntityMagnetChest blockEntity, ChestType chestType)
     {
         switch (chestType)
         {

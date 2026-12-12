@@ -6,23 +6,22 @@ import java.util.UUID;
 import javax.annotation.Nullable;
 
 import io.github.dawncraft.magnetics.api.item.IItemCard;
-import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.StringUtils;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TextFormatting;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.world.IWorldReader;
-import net.minecraft.world.World;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.StringUtil;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.LevelReader;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.common.util.Constants;
 
 /**
  * A magnet card that can generate a random id and also can be written by other mods.
@@ -37,50 +36,50 @@ public class ItemMagnetCard extends Item implements IItemCard
     }
 
     @Override
-    public int getItemStackLimit(ItemStack itemStack)
+    public int getMaxStackSize(ItemStack itemStack)
     {
-        return itemStack.hasTag() ? 1 : super.getItemStackLimit(itemStack);
+        return itemStack.hasTag() ? 1 : super.getMaxStackSize(itemStack);
     }
 
     @Override
-    public boolean doesSneakBypassUse(ItemStack stack, IWorldReader world, BlockPos pos, PlayerEntity player)
+    public boolean doesSneakBypassUse(ItemStack stack, LevelReader level, BlockPos pos, Player player)
     {
         return true;
     }
 
     @Override
-    public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand)
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand)
     {
         ItemStack stack = player.getItemInHand(hand);
-        if (!world.isClientSide)
+        if (!level.isClientSide)
         {
-            CompoundNBT existingTag = stack.getTag();
-            if (existingTag == null || !existingTag.contains("UUID", Constants.NBT.TAG_STRING))
+            CompoundTag existingTag = stack.getTag();
+            if (existingTag == null || !existingTag.contains("UUID", Tag.TAG_STRING))
             {
                 ItemStack newStack = new ItemStack(ModItems.MAGNET_CARD.get());
-                CompoundNBT nbt = existingTag != null ? existingTag.copy() : new CompoundNBT();
+                CompoundTag nbt = existingTag != null ? existingTag.copy() : new CompoundTag();
                 nbt.putString("UUID", UUID.randomUUID().toString());
                 nbt.putString("Owner", player.getName().getString());
                 nbt.putString("Text", "");
-                nbt.put("Data", new CompoundNBT());
+                nbt.put("Data", new CompoundTag());
                 newStack.setTag(nbt);
 
-                if (!player.abilities.instabuild)
+                if (!player.getAbilities().instabuild)
                 {
                     stack.shrink(1);
                 }
                 if (stack.isEmpty())
                 {
-                    return ActionResult.consume(newStack);
+                    return InteractionResultHolder.consume(newStack);
                 }
-                if (!player.inventory.add(newStack.copy()))
+                if (!player.getInventory().add(newStack.copy()))
                 {
                     player.drop(newStack, false);
                 }
-                return ActionResult.consume(stack);
+                return InteractionResultHolder.consume(stack);
             }
         }
-        return ActionResult.pass(stack);
+        return InteractionResultHolder.pass(stack);
     }
 
     /**
@@ -92,41 +91,41 @@ public class ItemMagnetCard extends Item implements IItemCard
      */
     @Override
     @OnlyIn(Dist.CLIENT)
-    public void appendHoverText(ItemStack stack, @Nullable World world, List<ITextComponent> tooltip, ITooltipFlag flag)
+    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag)
     {
         if (stack.hasTag())
         {
-            CompoundNBT nbt = stack.getTag();
-            int hideFlags = nbt.contains("CardHideFlags", Constants.NBT.TAG_ANY_NUMERIC) ? nbt.getInt("CardHideFlags") : 0;
+            CompoundTag nbt = stack.getTag();
+            int hideFlags = nbt.contains("CardHideFlags", Tag.TAG_ANY_NUMERIC) ? nbt.getInt("CardHideFlags") : 0;
 
             if ((hideFlags & 1) == 0)
             {
                 String uuid = nbt.getString("UUID");
-                if (!StringUtils.isNullOrEmpty(uuid))
+                if (!StringUtil.isNullOrEmpty(uuid))
                 {
-                    tooltip.add(new TranslationTextComponent(this.getDescriptionId() + ".desc.id", uuid).withStyle(TextFormatting.GRAY));
+                    tooltip.add(Component.translatable(this.getDescriptionId() + ".desc.id", uuid).withStyle(ChatFormatting.GRAY));
                 }
             }
             if ((hideFlags & 2) == 0)
             {
                 String name = nbt.getString("Owner");
-                if (!StringUtils.isNullOrEmpty(name))
+                if (!StringUtil.isNullOrEmpty(name))
                 {
-                    tooltip.add(new TranslationTextComponent(this.getDescriptionId() + ".desc.name", name).withStyle(TextFormatting.GRAY));
+                    tooltip.add(Component.translatable(this.getDescriptionId() + ".desc.name", name).withStyle(ChatFormatting.GRAY));
                 }
             }
             if ((hideFlags & 4) == 0)
             {
                 String text = nbt.getString("Text");
-                if (!StringUtils.isNullOrEmpty(text))
+                if (!StringUtil.isNullOrEmpty(text))
                 {
-                    tooltip.add(new TranslationTextComponent(this.getDescriptionId() + ".desc.text", text).withStyle(TextFormatting.GRAY));
+                    tooltip.add(Component.translatable(this.getDescriptionId() + ".desc.text", text).withStyle(ChatFormatting.GRAY));
                 }
             }
         }
         else
         {
-            tooltip.add(new TranslationTextComponent(this.getDescriptionId() + ".desc.blank").withStyle(TextFormatting.GRAY));
+            tooltip.add(Component.translatable(this.getDescriptionId() + ".desc.blank").withStyle(ChatFormatting.GRAY));
         }
     }
 
@@ -135,7 +134,7 @@ public class ItemMagnetCard extends Item implements IItemCard
     {
         if (stack.hasTag())
         {
-            CompoundNBT nbt = stack.getTag();
+            CompoundTag nbt = stack.getTag();
             if (key.equals("UUID") || key.equals("Owner") || key.equals("Text"))
             {
                 return nbt.getString(key);
@@ -155,7 +154,7 @@ public class ItemMagnetCard extends Item implements IItemCard
     @Override
     public void setData(ItemStack stack, String key, String value)
     {
-        CompoundNBT nbt = stack.getOrCreateTag();
+        CompoundTag nbt = stack.getOrCreateTag();
         if (key.equals("UUID") || key.equals("Owner"))
         {
             throw new IItemCard.WriteException("read-only");

@@ -6,12 +6,11 @@ import java.util.function.Supplier;
 import io.github.dawncraft.magnetics.api.item.IItemCard;
 import io.github.dawncraft.magnetics.container.ContainerPosTerminal;
 import io.github.dawncraft.magnetics.tileentity.TileEntityPosTerminal;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.util.Util;
-import net.minecraft.util.text.StringTextComponent;
-import net.minecraftforge.fml.network.NetworkEvent;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.network.NetworkEvent;
 
 /**
  * 当客户端使用pos机时发包给服务端
@@ -31,7 +30,7 @@ public class MessageWriteCard
         this.value = value;
     }
 
-    public static MessageWriteCard decode(PacketBuffer buf)
+    public static MessageWriteCard decode(FriendlyByteBuf buf)
     {
         Operation op = buf.readEnum(Operation.class);
         String key = buf.readUtf(32);
@@ -39,7 +38,7 @@ public class MessageWriteCard
         return new MessageWriteCard(op, key, value);
     }
 
-    public void encode(PacketBuffer buf)
+    public void encode(FriendlyByteBuf buf)
     {
         buf.writeEnum(this.op);
         buf.writeUtf(this.key, 32);
@@ -65,7 +64,7 @@ public class MessageWriteCard
     {
         NetworkEvent.Context ctx = ctxSupplier.get();
         ctx.enqueueWork(() -> {
-            ServerPlayerEntity serverPlayer = ctx.getSender();
+            ServerPlayer serverPlayer = ctx.getSender();
             if (serverPlayer != null && serverPlayer.containerMenu instanceof ContainerPosTerminal)
             {
                 ContainerPosTerminal container = (ContainerPosTerminal) serverPlayer.containerMenu;
@@ -88,7 +87,7 @@ public class MessageWriteCard
                     {
                         if ("read-only".equals(e.reason))
                         {
-                            serverPlayer.sendMessage(new StringTextComponent("磁卡无法写入: 该键值只读! "), Util.NIL_UUID);
+                            serverPlayer.sendSystemMessage(Component.literal("磁卡无法写入: 该键值只读! "));
                         }
                     }
                 }
@@ -96,11 +95,11 @@ public class MessageWriteCard
                 {
                     if (connect(tileEntity, msg.key))
                     {
-                        serverPlayer.sendMessage(new StringTextComponent("已连接至: " + tileEntity.getConnected()), Util.NIL_UUID);
+                        serverPlayer.sendSystemMessage(Component.literal("已连接至: " + tileEntity.getConnected()));
                     }
                     else
                     {
-                        serverPlayer.sendMessage(new StringTextComponent("连接失败! "), Util.NIL_UUID);
+                        serverPlayer.sendSystemMessage(Component.literal("连接失败! "));
                     }
                 }
                 container.broadcastChanges();

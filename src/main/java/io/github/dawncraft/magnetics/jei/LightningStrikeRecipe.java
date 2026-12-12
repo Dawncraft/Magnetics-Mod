@@ -1,6 +1,6 @@
 package io.github.dawncraft.magnetics.jei;
 
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 public class LightningStrikeRecipe
 {

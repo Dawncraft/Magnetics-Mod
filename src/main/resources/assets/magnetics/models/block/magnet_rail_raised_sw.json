@@ -1,5 +1,6 @@
 {
-    "parent": "block/rail_raised_sw",
+    "parent": "minecraft:block/template_rail_raised_sw",
+    "render_type": "minecraft:cutout",
     "textures": {
         "rail": "magnetics:block/magnet_rail"
     }

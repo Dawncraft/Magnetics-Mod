@@ -1,7 +1,0 @@
-{
-    "parent": "block/door_top",
-    "textures": {
-        "bottom": "magnetics:block/magnet_door_lower",
-        "top": "magnetics:block/magnet_door_upper"
-    }
-}

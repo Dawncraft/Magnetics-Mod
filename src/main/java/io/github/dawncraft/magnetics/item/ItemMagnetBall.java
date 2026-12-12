@@ -2,17 +2,17 @@ package io.github.dawncraft.magnetics.item;
 
 import io.github.dawncraft.magnetics.entity.projectile.EntityMagnetBall;
 import io.github.dawncraft.magnetics.util.Utils;
-import net.minecraft.block.Blocks;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
-import net.minecraft.util.ActionResult;
-import net.minecraft.util.Hand;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.SoundEvents;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
 
 /**
  * Magnet ball.
@@ -27,15 +27,15 @@ public class ItemMagnetBall extends Item
     }
 
     @Override
-    public ActionResult<ItemStack> use(World world, PlayerEntity player, Hand hand)
+    public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand)
     {
         ItemStack stack = player.getItemInHand(hand);
-        world.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SNOWBALL_THROW, SoundCategory.NEUTRAL, 0.5F, 0.4F / (random.nextFloat() * 0.4F + 0.8F));
-        if (!world.isClientSide)
+        level.playSound(null, player.getX(), player.getY(), player.getZ(), SoundEvents.SNOWBALL_THROW, SoundSource.NEUTRAL, 0.5F, 0.4F / (level.getRandom().nextFloat() * 0.4F + 0.8F));
+        if (!level.isClientSide)
         {
-            EntityMagnetBall entityMagnetBall = new EntityMagnetBall(world, player);
+            EntityMagnetBall entityMagnetBall = new EntityMagnetBall(level, player);
             entityMagnetBall.setItem(stack);
-            BlockPos blockPos = Utils.findBlock(Blocks.IRON_ORE, world, player.blockPosition(), 64);
+            BlockPos blockPos = Utils.findBlock(Blocks.IRON_ORE, level, player.blockPosition(), 64);
             if (blockPos != null)
             {
                 double dx = blockPos.getX() + 0.5D - player.getX();
@@ -45,15 +45,15 @@ public class ItemMagnetBall extends Item
             }
             else
             {
-                entityMagnetBall.shootFromRotation(player, player.xRot, player.yRot, 0.0F, 1.0F, 0.5F);
+                entityMagnetBall.shootFromRotation(player, player.getXRot(), player.getYRot(), 0.0F, 1.0F, 0.5F);
             }
-            world.addFreshEntity(entityMagnetBall);
+            level.addFreshEntity(entityMagnetBall);
         }
         player.awardStat(Stats.ITEM_USED.get(this));
-        if (!player.abilities.instabuild)
+        if (!player.getAbilities().instabuild)
         {
             stack.shrink(1);
         }
-        return ActionResult.sidedSuccess(stack, world.isClientSide);
+        return InteractionResultHolder.sidedSuccess(stack, level.isClientSide);
     }
 }

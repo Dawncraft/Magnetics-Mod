@@ -4,23 +4,20 @@ import java.util.List;
 
 import org.lwjgl.glfw.GLFW;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.api.item.IItemCard;
 import io.github.dawncraft.magnetics.container.ContainerPosTerminal;
 import io.github.dawncraft.magnetics.network.MessageWriteCard;
 import io.github.dawncraft.magnetics.network.ModNetworkManager;
 import io.github.dawncraft.magnetics.tileentity.TileEntityPosTerminal;
-import net.minecraft.client.gui.screen.inventory.ContainerScreen;
-import net.minecraft.client.gui.widget.TextFieldWidget;
-import net.minecraft.client.gui.widget.button.Button;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.StringTextComponent;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -30,7 +27,7 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * @author QingChenW
  */
 @OnlyIn(Dist.CLIENT)
-public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
+public class GuiPosTerminal extends AbstractContainerScreen<ContainerPosTerminal>
 {
     private static final ResourceLocation POS_TERMINAL_GUI_TEXTURES = new ResourceLocation(MagneticsMod.MODID, "textures/gui/pos_terminal.png");
 
@@ -38,13 +35,13 @@ public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
     private ItemStack lastCard = ItemStack.EMPTY;
 
     private String info = "Ready.";
-    private TextFieldWidget keyField;
-    private TextFieldWidget valueField;
+    private EditBox keyField;
+    private EditBox valueField;
     private Button readButton;
     private Button writeButton;
     private Button linkButton;
 
-    public GuiPosTerminal(ContainerPosTerminal container, PlayerInventory playerInv, ITextComponent title)
+    public GuiPosTerminal(ContainerPosTerminal container, Inventory playerInv, Component title)
     {
         super(container, playerInv, title);
         this.tileEntityPosTerminal = container.getTileEntityPosTerminal();
@@ -54,11 +51,10 @@ public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
     protected void init()
     {
         super.init();
-        this.minecraft.keyboardHandler.setSendRepeatsToGui(true);
         this.info = "Ready.";
 
-        this.keyField = new TextFieldWidget(this.font, this.leftPos + 52, this.topPos + 16, 50, 12, new StringTextComponent("Key"));
-        this.valueField = new TextFieldWidget(this.font, this.leftPos + 112, this.topPos + 16, 50, 12, new StringTextComponent("Value"));
+        this.keyField = new EditBox(this.font, this.leftPos + 52, this.topPos + 16, 50, 12, Component.literal("Key"));
+        this.valueField = new EditBox(this.font, this.leftPos + 112, this.topPos + 16, 50, 12, Component.literal("Value"));
         this.keyField.setMaxLength(32);
         this.valueField.setMaxLength(256);
         this.keyField.setResponder(text -> {
@@ -66,16 +62,17 @@ public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
             this.readButton.active = enabled;
             this.writeButton.active = enabled;
         });
-        this.addWidget(this.keyField);
-        this.addWidget(this.valueField);
+        this.addRenderableWidget(this.keyField);
+        this.addRenderableWidget(this.valueField);
 
-        this.readButton = this.addButton(new Button(this.leftPos + 52, this.topPos + 32, 50, 12, new StringTextComponent("Read"), button -> {
+        this.readButton = this.addRenderableWidget(Button.builder(Component.literal("Read"), button -> {
             String key = this.keyField.getValue();
             if (key.isEmpty() || this.tileEntityPosTerminal == null) return;
             this.valueField.setValue(MessageWriteCard.readCard(this.tileEntityPosTerminal, key));
             this.info = "read";
-        }));
-        this.writeButton = this.addButton(new Button(this.leftPos + 112, this.topPos + 32, 50, 12, new StringTextComponent("Write"), button -> {
+        }).bounds(this.leftPos + 52, this.topPos + 32, 50, 12).build());
+
+        this.writeButton = this.addRenderableWidget(Button.builder(Component.literal("Write"), button -> {
             String key = this.keyField.getValue();
             String value = this.valueField.getValue();
             if (key.isEmpty() || this.tileEntityPosTerminal == null) return;
@@ -89,8 +86,9 @@ public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
             {
                 this.info = "Error: " + e.reason;
             }
-        }));
-        this.linkButton = this.addButton(new Button(this.leftPos + 52, this.topPos + 48, 100, 20, new StringTextComponent("Link"), button -> {
+        }).bounds(this.leftPos + 112, this.topPos + 32, 50, 12).build());
+
+        this.linkButton = this.addRenderableWidget(Button.builder(Component.literal("Link"), button -> {
             if (this.tileEntityPosTerminal == null) return;
             List<String> list = this.tileEntityPosTerminal.getComputerList();
             if (!list.isEmpty())
@@ -103,47 +101,44 @@ public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
             {
                 this.info = "No computer connected!";
             }
-        }));
+        }).bounds(this.leftPos + 52, this.topPos + 48, 100, 20).build());
+
         this.readButton.active = false;
         this.writeButton.active = false;
     }
 
     @Override
-    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTicks)
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
     {
-        this.renderBackground(matrixStack);
-        super.render(matrixStack, mouseX, mouseY, partialTicks);
-        this.keyField.render(matrixStack, mouseX, mouseY, partialTicks);
-        this.valueField.render(matrixStack, mouseX, mouseY, partialTicks);
-        this.renderTooltip(matrixStack, mouseX, mouseY);
+        this.renderBackground(guiGraphics);
+        super.render(guiGraphics, mouseX, mouseY, partialTicks);
+        this.renderTooltip(guiGraphics, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(MatrixStack matrixStack, int mouseX, int mouseY)
+    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY)
     {
-        this.font.draw(matrixStack, this.title, 52.0F, 6.0F, 0x404040);
-        this.font.draw(matrixStack, this.inventory.getDisplayName(), 8.0F, (float) (this.imageHeight - 96 + 2), 0x404040);
-        int infoX = Math.max(58, 8 + this.font.width(this.inventory.getDisplayName()) + 6);
+        guiGraphics.drawString(this.font, this.title, 52, 6, 0x404040, false);
+        guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0x404040, false);
+        int infoX = Math.max(58, 8 + this.font.width(this.playerInventoryTitle) + 6);
         int maxInfoWidth = Math.max(0, this.imageWidth - 8 - infoX);
         String clippedInfo = this.font.plainSubstrByWidth(this.info, maxInfoWidth);
-        this.font.draw(matrixStack, clippedInfo, (float) infoX, (float) (this.imageHeight - 96 + 2), 0x404040);
+        guiGraphics.drawString(this.font, clippedInfo, infoX, this.imageHeight - 96 + 2, 0x404040, false);
     }
 
     @Override
-    protected void renderBg(MatrixStack matrixStack, float partialTicks, int mouseX, int mouseY)
+    protected void renderBg(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY)
     {
-        RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-        this.minecraft.getTextureManager().bind(POS_TERMINAL_GUI_TEXTURES);
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
-        this.blit(matrixStack, x, y, 0, 0, this.imageWidth, this.imageHeight);
+        guiGraphics.blit(POS_TERMINAL_GUI_TEXTURES, x, y, 0, 0, this.imageWidth, this.imageHeight);
     }
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button)
     {
-        this.keyField.setFocus(false);
-        this.valueField.setFocus(false);
+        this.keyField.setFocused(false);
+        this.valueField.setFocused(false);
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
@@ -152,7 +147,10 @@ public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
     {
         if (keyCode == GLFW.GLFW_KEY_ESCAPE)
         {
-            this.minecraft.player.closeContainer();
+            if (this.minecraft != null && this.minecraft.player != null)
+            {
+                this.minecraft.player.closeContainer();
+            }
             return true;
         }
         if (this.keyField.keyPressed(keyCode, scanCode, modifiers) || this.keyField.canConsumeInput())
@@ -167,9 +165,9 @@ public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
     }
 
     @Override
-    public void tick()
+    protected void containerTick()
     {
-        super.tick();
+        super.containerTick();
         if (this.tileEntityPosTerminal != null)
         {
             ItemStack currentLast = this.tileEntityPosTerminal.getLastCard();
@@ -188,12 +186,5 @@ public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
         }
         this.keyField.tick();
         this.valueField.tick();
-    }
-
-    @Override
-    public void removed()
-    {
-        super.removed();
-        this.minecraft.keyboardHandler.setSendRepeatsToGui(false);
     }
 }

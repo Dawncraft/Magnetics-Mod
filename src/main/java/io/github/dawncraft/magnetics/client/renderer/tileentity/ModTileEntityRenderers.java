@@ -3,18 +3,18 @@ package io.github.dawncraft.magnetics.client.renderer.tileentity;
 import io.github.dawncraft.magnetics.tileentity.ModTileEntities;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
-import net.minecraftforge.fml.client.registry.ClientRegistry;
+import net.minecraftforge.client.event.EntityRenderersEvent;
 
 /**
- * Register tileentity renderer.
+ * Register block entity renderers.
  *
  * @author QingChenW
  */
 @OnlyIn(Dist.CLIENT)
 public class ModTileEntityRenderers
 {
-    public static void init()
+    public static void register(EntityRenderersEvent.RegisterRenderers event)
     {
-        ClientRegistry.bindTileEntityRenderer(ModTileEntities.MAGNET_CHEST.get(), TileEntityRendererChest::new);
+        event.registerBlockEntityRenderer(ModTileEntities.MAGNET_CHEST.get(), TileEntityRendererChest::new);
     }
 }

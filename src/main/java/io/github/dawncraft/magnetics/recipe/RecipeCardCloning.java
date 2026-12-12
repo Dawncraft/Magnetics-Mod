@@ -4,20 +4,22 @@ import java.util.UUID;
 
 import io.github.dawncraft.magnetics.item.ItemMagnetCard;
 import io.github.dawncraft.magnetics.item.ModItems;
-import net.minecraft.inventory.CraftingInventory;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.IRecipeSerializer;
-import net.minecraft.item.crafting.SpecialRecipe;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.NonNullList;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.world.World;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.RegistryAccess;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.inventory.CraftingContainer;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CustomRecipe;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.level.Level;
 
-public class RecipeCardCloning extends SpecialRecipe
+public class RecipeCardCloning extends CustomRecipe
 {
-    public RecipeCardCloning(ResourceLocation id)
+    public RecipeCardCloning(ResourceLocation id, CraftingBookCategory category)
     {
-        super(id);
+        super(id, category);
     }
 
     @Override
@@ -27,7 +29,7 @@ public class RecipeCardCloning extends SpecialRecipe
     }
 
     @Override
-    public boolean matches(CraftingInventory inv, World world)
+    public boolean matches(CraftingContainer inv, Level level)
     {
         ItemStack source = ItemStack.EMPTY;
         int targetCount = 0;
@@ -63,7 +65,7 @@ public class RecipeCardCloning extends SpecialRecipe
     }
 
     @Override
-    public ItemStack assemble(CraftingInventory inv)
+    public ItemStack assemble(CraftingContainer inv, RegistryAccess registryAccess)
     {
         ItemStack source = ItemStack.EMPTY;
         int targetCount = 0;
@@ -98,7 +100,7 @@ public class RecipeCardCloning extends SpecialRecipe
         if (!source.isEmpty() && targetCount >= 1)
         {
             ItemStack target = new ItemStack(ModItems.MAGNET_CARD.get(), targetCount);
-            CompoundNBT nbt = source.getTag().copy();
+            CompoundTag nbt = source.getTag().copy();
             nbt.putString("UUID", UUID.randomUUID().toString());
             target.setTag(nbt);
             return target;
@@ -110,7 +112,7 @@ public class RecipeCardCloning extends SpecialRecipe
     }
 
     @Override
-    public NonNullList<ItemStack> getRemainingItems(CraftingInventory inv)
+    public NonNullList<ItemStack> getRemainingItems(CraftingContainer inv)
     {
         NonNullList<ItemStack> nonnulllist = NonNullList.withSize(inv.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < nonnulllist.size(); ++i)
@@ -128,7 +130,7 @@ public class RecipeCardCloning extends SpecialRecipe
     }
 
     @Override
-    public IRecipeSerializer<?> getSerializer()
+    public RecipeSerializer<?> getSerializer()
     {
         return ModRecipes.CARD_CLONING.get();
     }

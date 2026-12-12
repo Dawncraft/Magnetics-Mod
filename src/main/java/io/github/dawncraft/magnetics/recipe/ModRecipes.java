@@ -3,18 +3,18 @@ package io.github.dawncraft.magnetics.recipe;
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.api.recipe.LightningStrikeRecipeManager;
 import io.github.dawncraft.magnetics.item.ModItems;
-import net.minecraft.block.Block;
-import net.minecraft.item.Item;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Items;
-import net.minecraft.item.crafting.IRecipeSerializer;
-import net.minecraft.item.crafting.SpecialRecipeSerializer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.RecipeSerializer;
+import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
+import net.minecraft.world.level.block.Block;
 import net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.RegistryObject;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Register mod recipes.
@@ -24,10 +24,10 @@ import net.minecraftforge.registries.ForgeRegistries;
 @Mod.EventBusSubscriber(modid = MagneticsMod.MODID)
 public class ModRecipes
 {
-    public static final DeferredRegister<IRecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MagneticsMod.MODID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MagneticsMod.MODID);
 
-    public static final RegistryObject<IRecipeSerializer<RecipeCardCloning>> CARD_CLONING = RECIPE_SERIALIZERS.register("card_cloning",
-            () -> new SpecialRecipeSerializer<>(RecipeCardCloning::new));
+    public static final RegistryObject<RecipeSerializer<RecipeCardCloning>> CARD_CLONING = RECIPE_SERIALIZERS.register("card_cloning",
+            () -> new SimpleCraftingRecipeSerializer<>(RecipeCardCloning::new));
 
     public static void init()
     {

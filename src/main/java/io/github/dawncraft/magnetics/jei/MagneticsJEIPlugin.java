@@ -10,13 +10,14 @@ import io.github.dawncraft.magnetics.item.ModItems;
 import io.github.dawncraft.magnetics.recipe.LightningStrikeRecipeManagerImpl;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.constants.VanillaTypes;
 import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
 import mezz.jei.api.registration.ISubtypeRegistration;
-import net.minecraft.item.ItemStack;
-import net.minecraft.util.ResourceLocation;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 @JeiPlugin
 public class MagneticsJEIPlugin implements IModPlugin
@@ -45,19 +46,21 @@ public class MagneticsJEIPlugin implements IModPlugin
             ItemStack input = recipe.getInputDelegate();
             recipes.add(new LightningStrikeRecipe(input, recipe.getResult(input)));
         }
-        registration.addRecipes(recipes, LightningStrikeRecipeCategory.UID);
+        registration.addRecipes(LightningStrikeRecipeCategory.RECIPE_TYPE, recipes);
     }
 
     @Override
     public void registerRecipeCatalysts(IRecipeCatalystRegistration registration)
     {
-        registration.addRecipeCatalyst(new ItemStack(ModBlocks.LIGHTNING_ARRESTER.get()), LightningStrikeRecipeCategory.UID);
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.LIGHTNING_ARRESTER.get()), LightningStrikeRecipeCategory.RECIPE_TYPE);
     }
 
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration)
     {
-        registration.registerSubtypeInterpreter(ModItems.MAGNET_SWORD.get(), (stack, context) -> IIngredientSubtypeInterpreter.NONE);
-        registration.registerSubtypeInterpreter(ModItems.MAGNET_WAND.get(), (stack, context) -> IIngredientSubtypeInterpreter.NONE);
+        IIngredientSubtypeInterpreter<ItemStack> poweredInterpreter = (stack, context) ->
+                (stack.hasTag() && stack.getTag().getBoolean("isPowered")) ? "powered" : IIngredientSubtypeInterpreter.NONE;
+        registration.registerSubtypeInterpreter(VanillaTypes.ITEM_STACK, ModItems.MAGNET_SWORD.get(), poweredInterpreter);
+        registration.registerSubtypeInterpreter(VanillaTypes.ITEM_STACK, ModItems.MAGNET_WAND.get(), poweredInterpreter);
     }
 }

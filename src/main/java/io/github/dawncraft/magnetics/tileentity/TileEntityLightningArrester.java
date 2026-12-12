@@ -6,35 +6,34 @@ import javax.annotation.Nullable;
 import io.github.dawncraft.magnetics.ConfigLoader;
 import io.github.dawncraft.magnetics.api.recipe.LightningStrikeRecipeManager;
 import io.github.dawncraft.magnetics.container.ContainerLightningArrester;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.inventory.container.INamedContainerProvider;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.Direction;
-import net.minecraft.util.INameable;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
+import io.github.dawncraft.magnetics.event.EventListener;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.Nameable;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.energy.CapabilityEnergy;
-import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 
 /**
- * Lightning arrester's tile entity
+ * Lightning arrester's block entity
  *
  * @author QingChenW
  */
-public class TileEntityLightningArrester extends TileEntity implements INamedContainerProvider, INameable
+public class TileEntityLightningArrester extends BlockEntity implements MenuProvider, Nameable
 {
-    private ITextComponent customName;
+    private Component customName;
     private final ItemStackHandler inventory = new ItemStackHandler(1)
     {
         @Override
@@ -44,7 +43,7 @@ public class TileEntityLightningArrester extends TileEntity implements INamedCon
             {
                 return true;
             }
-            return stack.getCapability(CapabilityEnergy.ENERGY)
+            return stack.getCapability(ForgeCapabilities.ENERGY)
                     .map(storage -> storage.canReceive() && storage.getMaxEnergyStored() > 0)
                     .orElse(false);
         }
@@ -63,9 +62,30 @@ public class TileEntityLightningArrester extends TileEntity implements INamedCon
     };
     private final LazyOptional<IItemHandler> inventoryCap = LazyOptional.of(() -> this.inventory);
 
-    public TileEntityLightningArrester()
+    public TileEntityLightningArrester(BlockPos pos, BlockState state)
     {
-        super(ModTileEntities.LIGHTNING_ARRESTER.get());
+        super(ModTileEntities.LIGHTNING_ARRESTER.get(), pos, state);
+    }
+
+    @Override
+    public void onLoad()
+    {
+        super.onLoad();
+        EventListener.registerArrester(this);
+    }
+
+    @Override
+    public void setRemoved()
+    {
+        EventListener.unregisterArrester(this);
+        super.setRemoved();
+    }
+
+    @Override
+    public void onChunkUnloaded()
+    {
+        EventListener.unregisterArrester(this);
+        super.onChunkUnloaded();
     }
 
     public void lightningStrike()
@@ -89,7 +109,7 @@ public class TileEntityLightningArrester extends TileEntity implements INamedCon
         // 1. Charge Forge Energy capable item inside the slot first
         if (!stack.isEmpty())
         {
-            stack.getCapability(CapabilityEnergy.ENERGY).ifPresent(storage -> {
+            stack.getCapability(ForgeCapabilities.ENERGY).ifPresent(storage -> {
                 if (storage.canReceive())
                 {
                     int before = remaining[0];
@@ -121,10 +141,10 @@ public class TileEntityLightningArrester extends TileEntity implements INamedCon
                     break;
                 }
                 BlockPos neighborPos = this.worldPosition.relative(dir);
-                TileEntity neighbor = this.level.getBlockEntity(neighborPos);
+                BlockEntity neighbor = this.level.getBlockEntity(neighborPos);
                 if (neighbor != null)
                 {
-                    neighbor.getCapability(CapabilityEnergy.ENERGY, dir.getOpposite()).ifPresent(storage -> {
+                    neighbor.getCapability(ForgeCapabilities.ENERGY, dir.getOpposite()).ifPresent(storage -> {
                         if (storage.canReceive())
                         {
                             for (int i = 0; i < 1000 && remaining[0] > 0; ++i)
@@ -143,34 +163,34 @@ public class TileEntityLightningArrester extends TileEntity implements INamedCon
         }
     }
 
-    public void setCustomName(ITextComponent name)
+    public void setCustomName(Component name)
     {
         this.customName = name;
         this.setChanged();
     }
 
     @Override
-    public ITextComponent getName()
+    public Component getName()
     {
-        return this.customName != null ? this.customName : new TranslationTextComponent("container.magnetics.lightning_arrester");
+        return this.customName != null ? this.customName : Component.translatable("container.magnetics.lightning_arrester");
     }
 
     @Override
-    public ITextComponent getDisplayName()
+    public Component getDisplayName()
     {
         return this.getName();
     }
 
     @Nullable
     @Override
-    public ITextComponent getCustomName()
+    public Component getCustomName()
     {
         return this.customName;
     }
 
     @Nullable
     @Override
-    public Container createMenu(int windowId, PlayerInventory playerInventory, PlayerEntity player)
+    public AbstractContainerMenu createMenu(int windowId, Inventory playerInventory, Player player)
     {
         return new ContainerLightningArrester(windowId, playerInventory, this);
     }
@@ -179,7 +199,7 @@ public class TileEntityLightningArrester extends TileEntity implements INamedCon
     @Override
     public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> capability, @Nullable Direction facing)
     {
-        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && facing != Direction.DOWN)
+        if (capability == ForgeCapabilities.ITEM_HANDLER && facing != Direction.DOWN)
         {
             return this.inventoryCap.cast();
         }
@@ -187,32 +207,31 @@ public class TileEntityLightningArrester extends TileEntity implements INamedCon
     }
 
     @Override
-    protected void invalidateCaps()
+    public void invalidateCaps()
     {
         super.invalidateCaps();
         this.inventoryCap.invalidate();
     }
 
     @Override
-    public void load(BlockState state, CompoundNBT tag)
+    public void load(CompoundTag tag)
     {
-        super.load(state, tag);
-        if (tag.contains("CustomName", Constants.NBT.TAG_STRING))
+        super.load(tag);
+        if (tag.contains("CustomName", Tag.TAG_STRING))
         {
-            this.customName = ITextComponent.Serializer.fromJson(tag.getString("CustomName"));
+            this.customName = Component.Serializer.fromJson(tag.getString("CustomName"));
         }
         this.inventory.deserializeNBT(tag.getCompound("Inventory"));
     }
 
     @Override
-    public CompoundNBT save(CompoundNBT tag)
+    protected void saveAdditional(CompoundTag tag)
     {
-        super.save(tag);
+        super.saveAdditional(tag);
         if (this.customName != null)
         {
-            tag.putString("CustomName", ITextComponent.Serializer.toJson(this.customName));
+            tag.putString("CustomName", Component.Serializer.toJson(this.customName));
         }
         tag.put("Inventory", this.inventory.serializeNBT());
-        return tag;
     }
 }

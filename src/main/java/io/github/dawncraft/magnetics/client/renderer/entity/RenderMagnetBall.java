@@ -1,9 +1,8 @@
 package io.github.dawncraft.magnetics.client.renderer.entity;
 
 import io.github.dawncraft.magnetics.entity.projectile.EntityMagnetBall;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.EntityRendererManager;
-import net.minecraft.client.renderer.entity.SpriteRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -13,10 +12,10 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * @author QingChenW
  */
 @OnlyIn(Dist.CLIENT)
-public class RenderMagnetBall extends SpriteRenderer<EntityMagnetBall>
+public class RenderMagnetBall extends ThrownItemRenderer<EntityMagnetBall>
 {
-    public RenderMagnetBall(EntityRendererManager renderManager)
+    public RenderMagnetBall(EntityRendererProvider.Context context)
     {
-        super(renderManager, Minecraft.getInstance().getItemRenderer());
+        super(context);
     }
 }

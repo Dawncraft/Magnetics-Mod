@@ -1,3 +1,4 @@
 {
-  "type": "magnetics:card_cloning"
+  "type": "magnetics:card_cloning",
+  "category": "misc"
 }

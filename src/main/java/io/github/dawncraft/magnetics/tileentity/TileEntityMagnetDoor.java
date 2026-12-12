@@ -1,41 +1,41 @@
 package io.github.dawncraft.magnetics.tileentity;
 
-import net.minecraft.block.BlockState;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.StringUtils;
-import net.minecraftforge.common.util.Constants;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.util.StringUtil;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * Magnet door's tile entity
+ * Magnet door's block entity
  *
  * @author QingChenW
  */
-public class TileEntityMagnetDoor extends TileEntity
+public class TileEntityMagnetDoor extends BlockEntity
 {
     private String uuid;
 
-    public TileEntityMagnetDoor()
+    public TileEntityMagnetDoor(BlockPos pos, BlockState state)
     {
-        super(ModTileEntities.MAGNET_DOOR.get());
+        super(ModTileEntities.MAGNET_DOOR.get(), pos, state);
     }
 
     @Override
-    public CompoundNBT save(CompoundNBT compound)
+    protected void saveAdditional(CompoundTag compound)
     {
-        super.save(compound);
-        if (!StringUtils.isNullOrEmpty(this.uuid))
+        super.saveAdditional(compound);
+        if (!StringUtil.isNullOrEmpty(this.uuid))
         {
             compound.putString("UUID", this.uuid);
         }
-        return compound;
     }
 
     @Override
-    public void load(BlockState state, CompoundNBT compound)
+    public void load(CompoundTag compound)
     {
-        super.load(state, compound);
-        if (compound.contains("UUID", Constants.NBT.TAG_STRING))
+        super.load(compound);
+        if (compound.contains("UUID", Tag.TAG_STRING))
         {
             this.uuid = compound.getString("UUID");
         }
@@ -47,7 +47,7 @@ public class TileEntityMagnetDoor extends TileEntity
 
     public boolean isLocked()
     {
-        return !StringUtils.isNullOrEmpty(this.getUUID());
+        return !StringUtil.isNullOrEmpty(this.getUUID());
     }
 
     public String getUUID()

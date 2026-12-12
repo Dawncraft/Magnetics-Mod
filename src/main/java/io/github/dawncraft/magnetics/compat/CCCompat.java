@@ -3,7 +3,7 @@ package io.github.dawncraft.magnetics.compat;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import dan200.computercraft.api.ComputerCraftAPI;
+import dan200.computercraft.api.ForgeComputerCraftAPI;
 import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.ILuaContext;
 import dan200.computercraft.api.lua.LuaException;
@@ -12,7 +12,7 @@ import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IDynamicPeripheral;
 import dan200.computercraft.api.peripheral.IPeripheral;
 import io.github.dawncraft.magnetics.tileentity.TileEntityPosTerminal;
-import net.minecraft.tileentity.TileEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraftforge.common.util.LazyOptional;
 
 /**
@@ -24,11 +24,11 @@ public class CCCompat
 {
     public static void register()
     {
-        ComputerCraftAPI.registerPeripheralProvider((world, pos, side) -> {
-            TileEntity tileEntity = world.getBlockEntity(pos);
-            if (tileEntity instanceof TileEntityPosTerminal)
+        ForgeComputerCraftAPI.registerPeripheralProvider((level, pos, side) -> {
+            BlockEntity blockEntity = level.getBlockEntity(pos);
+            if (blockEntity instanceof TileEntityPosTerminal)
             {
-                return LazyOptional.of(() -> new PosTerminalPeripheral((TileEntityPosTerminal) tileEntity));
+                return LazyOptional.of(() -> new PosTerminalPeripheral((TileEntityPosTerminal) blockEntity));
             }
             return LazyOptional.empty();
         });

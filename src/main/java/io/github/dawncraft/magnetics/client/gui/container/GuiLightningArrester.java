@@ -1,14 +1,12 @@
 package io.github.dawncraft.magnetics.client.gui.container;
 
-import com.mojang.blaze3d.matrix.MatrixStack;
-import com.mojang.blaze3d.systems.RenderSystem;
-
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.container.ContainerLightningArrester;
-import net.minecraft.client.gui.screen.inventory.ContainerScreen;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.text.ITextComponent;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.api.distmarker.OnlyIn;
 
@@ -18,37 +16,35 @@ import net.minecraftforge.api.distmarker.OnlyIn;
  * @author QingChenW
  */
 @OnlyIn(Dist.CLIENT)
-public class GuiLightningArrester extends ContainerScreen<ContainerLightningArrester>
+public class GuiLightningArrester extends AbstractContainerScreen<ContainerLightningArrester>
 {
     private static final ResourceLocation LIGHTNING_ARRESTER_GUI_TEXTURES = new ResourceLocation(MagneticsMod.MODID, "textures/gui/lightning_arrester.png");
 
-    public GuiLightningArrester(ContainerLightningArrester container, PlayerInventory playerInv, ITextComponent title)
+    public GuiLightningArrester(ContainerLightningArrester container, Inventory playerInv, Component title)
     {
         super(container, playerInv, title);
     }
 
     @Override
-    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTicks)
+    public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
     {
-        this.renderBackground(matrixStack);
-        super.render(matrixStack, mouseX, mouseY, partialTicks);
-        this.renderTooltip(matrixStack, mouseX, mouseY);
+        this.renderBackground(guiGraphics);
+        super.render(guiGraphics, mouseX, mouseY, partialTicks);
+        this.renderTooltip(guiGraphics, mouseX, mouseY);
     }
 
     @Override
-    protected void renderLabels(MatrixStack matrixStack, int mouseX, int mouseY)
+    protected void renderLabels(GuiGraphics guiGraphics, int mouseX, int mouseY)
     {
-        this.font.draw(matrixStack, this.title, (float) (this.imageWidth / 2 - this.font.width(this.title) / 2), 6.0F, 0x404040);
-        this.font.draw(matrixStack, this.inventory.getDisplayName(), 8.0F, (float) (this.imageHeight - 96 + 2), 0x404040);
+        guiGraphics.drawString(this.font, this.title, this.imageWidth / 2 - this.font.width(this.title) / 2, 6, 0x404040, false);
+        guiGraphics.drawString(this.font, this.playerInventoryTitle, 8, this.imageHeight - 96 + 2, 0x404040, false);
     }
 
     @Override
-    protected void renderBg(MatrixStack matrixStack, float partialTicks, int mouseX, int mouseY)
+    protected void renderBg(GuiGraphics guiGraphics, float partialTicks, int mouseX, int mouseY)
     {
-        RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
-        this.minecraft.getTextureManager().bind(LIGHTNING_ARRESTER_GUI_TEXTURES);
         int x = (this.width - this.imageWidth) / 2;
         int y = (this.height - this.imageHeight) / 2;
-        this.blit(matrixStack, x, y, 0, 0, this.imageWidth, this.imageHeight);
+        guiGraphics.blit(LIGHTNING_ARRESTER_GUI_TEXTURES, x, y, 0, 0, this.imageWidth, this.imageHeight);
     }
 }

@@ -6,6 +6,7 @@ import org.apache.logging.log4j.Logger;
 import io.github.dawncraft.magnetics.block.ModBlocks;
 import io.github.dawncraft.magnetics.container.ModContainers;
 import io.github.dawncraft.magnetics.entity.ModEntities;
+import io.github.dawncraft.magnetics.item.ModCreativeTabs;
 import io.github.dawncraft.magnetics.item.ModItems;
 import io.github.dawncraft.magnetics.network.ModNetworkManager;
 import io.github.dawncraft.magnetics.potion.ModPotions;
@@ -13,8 +14,6 @@ import io.github.dawncraft.magnetics.recipe.ModRecipes;
 import io.github.dawncraft.magnetics.sound.ModSounds;
 import io.github.dawncraft.magnetics.stats.ModStats;
 import io.github.dawncraft.magnetics.tileentity.ModTileEntities;
-import io.github.dawncraft.magnetics.world.gen.feature.ModWorldGenerators;
-import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
@@ -25,7 +24,7 @@ import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 /**
  * Magnetics Mod For Minecraft with Forge Mod Loader.
  *
- * @version forge-1.16.5
+ * @version forge-1.20.1
  * @author QingChenW
  **/
 @Mod(MagneticsMod.MODID)
@@ -44,16 +43,17 @@ public class MagneticsMod
 
         ModBlocks.BLOCKS.register(modEventBus);
         ModItems.ITEMS.register(modEventBus);
+        ModCreativeTabs.CREATIVE_MODE_TABS.register(modEventBus);
         ModTileEntities.TILE_ENTITIES.register(modEventBus);
         ModContainers.CONTAINERS.register(modEventBus);
         ModEntities.ENTITIES.register(modEventBus);
         ModPotions.EFFECTS.register(modEventBus);
         ModSounds.SOUNDS.register(modEventBus);
+        ModStats.CUSTOM_STATS.register(modEventBus);
         ModRecipes.RECIPE_SERIALIZERS.register(modEventBus);
 
         modEventBus.addListener(this::commonSetup);
-
-        MinecraftForge.EVENT_BUS.addListener(ModWorldGenerators::onBiomeLoading);
+        modEventBus.addListener(ModCreativeTabs::addCreative);
     }
 
     private void commonSetup(final FMLCommonSetupEvent event)
@@ -62,7 +62,6 @@ public class MagneticsMod
         event.enqueueWork(() -> {
             ModStats.init();
             ModRecipes.init();
-            ModWorldGenerators.init();
             ModNetworkManager.init();
             CommonProxy.registerCompat();
         });

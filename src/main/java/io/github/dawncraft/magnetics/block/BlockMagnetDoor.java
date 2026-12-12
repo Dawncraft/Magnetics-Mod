@@ -4,92 +4,90 @@ import javax.annotation.Nullable;
 
 import io.github.dawncraft.magnetics.item.ModItems;
 import io.github.dawncraft.magnetics.tileentity.TileEntityMagnetDoor;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.DoorBlock;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
-import net.minecraft.block.material.MaterialColor;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.state.properties.DoubleBlockHalf;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.ActionResultType;
-import net.minecraft.util.Hand;
-import net.minecraft.util.StringUtils;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.BlockRayTraceResult;
-import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.util.text.TranslationTextComponent;
-import net.minecraft.world.IBlockReader;
-import net.minecraft.world.World;
-import net.minecraftforge.common.ToolType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.StringUtil;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockSetType;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
+import net.minecraft.world.level.gameevent.GameEvent;
+import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.HitResult;
 
 /**
  * Magnet door
  *
  * @author QingChenW
  */
-public class BlockMagnetDoor extends DoorBlock
+public class BlockMagnetDoor extends DoorBlock implements EntityBlock
 {
     public BlockMagnetDoor()
     {
-        super(AbstractBlock.Properties.of(Material.METAL, MaterialColor.METAL)
+        super(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.METAL)
                 .requiresCorrectToolForDrops()
                 .strength(5.0F, 10.0F)
                 .sound(SoundType.METAL)
-                .harvestTool(ToolType.PICKAXE)
-                .harvestLevel(1)
-                .noOcclusion());
-    }
-
-    @Override
-    public boolean hasTileEntity(BlockState state)
-    {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER;
+                .noOcclusion()
+                .pushReaction(PushReaction.DESTROY),
+                BlockSetType.IRON);
     }
 
     @Nullable
     @Override
-    public TileEntity createTileEntity(BlockState state, IBlockReader world)
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state)
     {
-        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new TileEntityMagnetDoor() : null;
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new TileEntityMagnetDoor(pos, state) : null;
     }
 
     @Override
-    public void neighborChanged(BlockState state, World world, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean isMoving)
+    public void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean isMoving)
     {
         // Do not auto-open via redstone so magnet card locking cannot be bypassed
     }
 
     @Override
-    public ActionResultType use(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit)
+    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
     {
-        if (hand != Hand.MAIN_HAND)
+        if (hand != InteractionHand.MAIN_HAND)
         {
-            return ActionResultType.PASS;
+            return InteractionResult.PASS;
         }
-        if (!world.isClientSide)
+        if (!level.isClientSide)
         {
             BlockPos lowerPos = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
-            BlockState lowerState = world.getBlockState(lowerPos);
+            BlockState lowerState = level.getBlockState(lowerPos);
             if (lowerState.is(this))
             {
                 boolean canUnlock = false;
-                TileEntity tileEntity = world.getBlockEntity(lowerPos);
-                if (tileEntity instanceof TileEntityMagnetDoor)
+                BlockEntity blockEntity = level.getBlockEntity(lowerPos);
+                if (blockEntity instanceof TileEntityMagnetDoor)
                 {
-                    TileEntityMagnetDoor tileEntityMagnetDoor = (TileEntityMagnetDoor) tileEntity;
+                    TileEntityMagnetDoor tileEntityMagnetDoor = (TileEntityMagnetDoor) blockEntity;
                     if (tileEntityMagnetDoor.isLocked())
                     {
                         ItemStack itemStack = player.getItemInHand(hand);
                         if (itemStack.getItem() == ModItems.MAGNET_CARD.get() && itemStack.hasTag())
                         {
-                            CompoundNBT nbt = itemStack.getTag();
+                            CompoundTag nbt = itemStack.getTag();
                             String uuid = nbt.getString("UUID");
-                            if (!StringUtils.isNullOrEmpty(uuid))
+                            if (!StringUtil.isNullOrEmpty(uuid))
                             {
                                 if (!player.isShiftKeyDown())
                                 {
@@ -98,8 +96,8 @@ public class BlockMagnetDoor extends DoorBlock
                                 else if (uuid.equals(tileEntityMagnetDoor.getUUID()))
                                 {
                                     tileEntityMagnetDoor.resetUUID();
-                                    player.displayClientMessage(new TranslationTextComponent("container.magnetics.unlock", this.getName()), true);
-                                    return ActionResultType.CONSUME;
+                                    player.displayClientMessage(Component.translatable("container.magnetics.unlock", this.getName()), true);
+                                    return InteractionResult.CONSUME;
                                 }
                             }
                         }
@@ -110,15 +108,15 @@ public class BlockMagnetDoor extends DoorBlock
                         ItemStack itemStack = player.getItemInHand(hand);
                         if (itemStack.getItem() == ModItems.MAGNET_CARD.get() && itemStack.hasTag())
                         {
-                            CompoundNBT nbt = itemStack.getTag();
+                            CompoundTag nbt = itemStack.getTag();
                             String uuid = nbt.getString("UUID");
-                            if (!StringUtils.isNullOrEmpty(uuid))
+                            if (!StringUtil.isNullOrEmpty(uuid))
                             {
                                 if (player.isShiftKeyDown())
                                 {
                                     tileEntityMagnetDoor.setUUID(uuid);
-                                    player.displayClientMessage(new TranslationTextComponent("container.magnetics.lock", this.getName()), true);
-                                    return ActionResultType.CONSUME;
+                                    player.displayClientMessage(Component.translatable("container.magnetics.lock", this.getName()), true);
+                                    return InteractionResult.CONSUME;
                                 }
                             }
                         }
@@ -127,28 +125,30 @@ public class BlockMagnetDoor extends DoorBlock
                 if (canUnlock)
                 {
                     lowerState = lowerState.cycle(OPEN);
-                    world.setBlock(lowerPos, lowerState, 10);
-                    world.levelEvent(null, lowerState.getValue(OPEN) ? 1005 : 1011, lowerPos, 0);
-                    return ActionResultType.CONSUME;
+                    boolean isOpen = lowerState.getValue(OPEN);
+                    level.setBlock(lowerPos, lowerState, 10);
+                    level.playSound(null, lowerPos, isOpen ? this.type().doorOpen() : this.type().doorClose(), SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.1F + 0.9F);
+                    level.gameEvent(player, isOpen ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, lowerPos);
+                    return InteractionResult.CONSUME;
                 }
-                player.displayClientMessage(new TranslationTextComponent("container.magnetics.isLocked", this.getName()), true);
-                return ActionResultType.CONSUME;
+                player.displayClientMessage(Component.translatable("container.magnetics.isLocked", this.getName()), true);
+                return InteractionResult.CONSUME;
             }
         }
-        return ActionResultType.SUCCESS;
+        return InteractionResult.SUCCESS;
     }
 
     @Override
-    public ItemStack getPickBlock(BlockState state, RayTraceResult target, IBlockReader world, BlockPos pos, PlayerEntity player)
+    public ItemStack getCloneItemStack(BlockState state, HitResult target, BlockGetter level, BlockPos pos, Player player)
     {
         ItemStack stack = new ItemStack(this);
         BlockPos lowerPos = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
-        if (player != null && player.abilities.instabuild)
+        if (player != null && player.getAbilities().instabuild)
         {
-            TileEntity tileEntity = world.getBlockEntity(lowerPos);
-            if (tileEntity instanceof TileEntityMagnetDoor)
+            BlockEntity blockEntity = level.getBlockEntity(lowerPos);
+            if (blockEntity instanceof TileEntityMagnetDoor)
             {
-                TileEntityMagnetDoor door = (TileEntityMagnetDoor) tileEntity;
+                TileEntityMagnetDoor door = (TileEntityMagnetDoor) blockEntity;
                 if (door.isLocked())
                 {
                     stack.getOrCreateTag().putString("UUID", door.getUUID());
@@ -159,10 +159,10 @@ public class BlockMagnetDoor extends DoorBlock
     }
 
     @Override
-    public boolean triggerEvent(BlockState state, World world, BlockPos pos, int id, int param)
+    public boolean triggerEvent(BlockState state, Level level, BlockPos pos, int id, int param)
     {
-        super.triggerEvent(state, world, pos, id, param);
-        TileEntity tileEntity = world.getBlockEntity(pos);
-        return tileEntity != null && tileEntity.triggerEvent(id, param);
+        super.triggerEvent(state, level, pos, id, param);
+        BlockEntity blockEntity = level.getBlockEntity(pos);
+        return blockEntity != null && blockEntity.triggerEvent(id, param);
     }
 }

@@ -2,7 +2,7 @@ package io.github.dawncraft.magnetics.api.item;
 
 import javax.annotation.Nullable;
 
-import net.minecraft.item.ItemStack;
+import net.minecraft.world.item.ItemStack;
 
 /**
  * IItemCard

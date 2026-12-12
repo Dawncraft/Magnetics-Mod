@@ -1,19 +1,22 @@
 package io.github.dawncraft.magnetics.block;
 
+import javax.annotation.Nullable;
+
 import io.github.dawncraft.magnetics.tileentity.ModTileEntities;
 import io.github.dawncraft.magnetics.tileentity.TileEntityMagnetChest;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.ChestBlock;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.ItemEntity;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockReader;
-import net.minecraft.world.World;
-import net.minecraftforge.common.ToolType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
 
 /**
  * A magnet chest which can attract items around it.
@@ -24,31 +27,40 @@ public class BlockMagnetChest extends ChestBlock
 {
     public BlockMagnetChest()
     {
-        super(AbstractBlock.Properties.of(Material.WOOD)
+        super(BlockBehaviour.Properties.of()
+                .mapColor(MapColor.WOOD)
+                .instrument(NoteBlockInstrument.BASS)
                 .strength(2.5F)
                 .sound(SoundType.WOOD)
-                .harvestTool(ToolType.AXE)
-                .harvestLevel(0),
+                .ignitedByLava(),
                 () -> ModTileEntities.MAGNET_CHEST.get());
     }
 
     @Override
-    public TileEntity newBlockEntity(IBlockReader worldIn)
+    public BlockEntity newBlockEntity(BlockPos pos, BlockState state)
     {
-        return new TileEntityMagnetChest();
+        return new TileEntityMagnetChest(pos, state);
+    }
+
+    @Nullable
+    @Override
+    public <T extends BlockEntity> BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> blockEntityType)
+    {
+        return createTickerHelper(blockEntityType, ModTileEntities.MAGNET_CHEST.get(),
+                level.isClientSide ? TileEntityMagnetChest::clientTick : TileEntityMagnetChest::serverTick);
     }
 
     @Override
-    public void entityInside(BlockState state, World world, BlockPos pos, Entity entity)
+    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity)
     {
-        if (!world.isClientSide && entity.isAlive())
+        if (!level.isClientSide && entity.isAlive())
         {
             if (entity instanceof ItemEntity)
             {
-                TileEntity tileEntity = world.getBlockEntity(pos);
-                if (tileEntity instanceof TileEntityMagnetChest)
+                BlockEntity blockEntity = level.getBlockEntity(pos);
+                if (blockEntity instanceof TileEntityMagnetChest)
                 {
-                    ((TileEntityMagnetChest) tileEntity).insertStackFromEntity((ItemEntity) entity);
+                    ((TileEntityMagnetChest) blockEntity).insertStackFromEntity((ItemEntity) entity);
                 }
             }
         }

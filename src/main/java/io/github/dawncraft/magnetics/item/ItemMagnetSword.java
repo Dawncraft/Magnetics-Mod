@@ -1,14 +1,12 @@
 package io.github.dawncraft.magnetics.item;
 
 import io.github.dawncraft.magnetics.util.Utils;
-import net.minecraft.entity.LivingEntity;
-import net.minecraft.item.IItemTier;
-import net.minecraft.item.ItemGroup;
-import net.minecraft.item.ItemStack;
-import net.minecraft.item.Rarity;
-import net.minecraft.item.SwordItem;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.util.NonNullList;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.item.SwordItem;
+import net.minecraft.world.item.Tier;
 
 /**
  * Magnet sword
@@ -17,7 +15,7 @@ import net.minecraft.util.NonNullList;
  */
 public class ItemMagnetSword extends SwordItem
 {
-    public ItemMagnetSword(IItemTier tier, int attackDamageModifier, float attackSpeedModifier, Properties properties)
+    public ItemMagnetSword(Tier tier, int attackDamageModifier, float attackSpeedModifier, Properties properties)
     {
         super(tier, attackDamageModifier, attackSpeedModifier, properties);
     }
@@ -45,33 +43,21 @@ public class ItemMagnetSword extends SwordItem
     }
 
     @Override
-    public void fillItemCategory(ItemGroup group, NonNullList<ItemStack> items)
-    {
-        if (this.allowdedIn(group))
-        {
-            items.add(new ItemStack(this));
-            ItemStack stack = new ItemStack(this);
-            stack.getOrCreateTag().putBoolean("isPowered", true);
-            items.add(stack);
-        }
-    }
-
-    @Override
     public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker)
     {
         super.hurtEnemy(stack, target, attacker);
-        if (this.isPowered(stack) && !target.level.isClientSide)
+        if (this.isPowered(stack) && !target.level().isClientSide)
         {
-            Utils.summonLightningBoltAt(attacker, target.level, target.getX(), target.getY(), target.getZ());
+            Utils.summonLightningBoltAt(attacker, target.level(), target.getX(), target.getY(), target.getZ());
         }
         return true;
     }
 
-    private boolean isPowered(ItemStack stack)
+    public boolean isPowered(ItemStack stack)
     {
         if (stack.hasTag())
         {
-            CompoundNBT nbt = stack.getTag();
+            CompoundTag nbt = stack.getTag();
             return nbt.getBoolean("isPowered");
         }
         return false;

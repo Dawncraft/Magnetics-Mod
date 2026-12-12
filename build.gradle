@@ -12,7 +12,7 @@ base {
     archivesName = mod_id
 }
 
-java.toolchain.languageVersion = JavaLanguageVersion.of(8)
+java.toolchain.languageVersion = JavaLanguageVersion.of(17)
 
 println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 
@@ -36,10 +36,16 @@ minecraft {
         }
 
         client {
+            property 'forge.enabledGameTestNamespaces', mod_id
         }
 
         server {
+            property 'forge.enabledGameTestNamespaces', mod_id
             args '--nogui'
+        }
+
+        gameTestServer {
+            property 'forge.enabledGameTestNamespaces', mod_id
         }
 
         data {
@@ -66,9 +72,9 @@ repositories {
     maven {
         // CC: Tweaked maven
         name = 'SquidDev'
-        url = 'https://squiddev.cc/maven/'
+        url = 'https://maven.squiddev.cc/'
         content {
-            includeGroup 'org.squiddev'
+            includeGroup 'cc.tweaked'
         }
     }
 }
@@ -77,11 +83,13 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 
     // JEI (optional compile-time integration)
-    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}:${jei_version}:api")
-    // runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-common-api:${jei_version}")
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge-api:${jei_version}")
+    // runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}-forge:${jei_version}")
 
     // CC: Tweaked (optional compile-time integration)
-    compileOnly fg.deobf("org.squiddev:cc-tweaked-${minecraft_version}:${cct_version}")
+    compileOnly "cc.tweaked:cc-tweaked-${minecraft_version}-core-api:${cct_version}"
+    compileOnly fg.deobf("cc.tweaked:cc-tweaked-${minecraft_version}-forge-api:${cct_version}")
 }
 
 tasks.named('processResources', ProcessResources).configure {

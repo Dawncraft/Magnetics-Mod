@@ -1,5 +1,6 @@
 {
-    "parent": "block/rail_flat",
+    "parent": "minecraft:block/rail_flat",
+    "render_type": "minecraft:cutout",
     "textures": {
         "rail": "magnetics:block/magnet_rail"
     }

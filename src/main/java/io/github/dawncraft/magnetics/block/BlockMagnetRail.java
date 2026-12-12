@@ -1,53 +1,51 @@
 package io.github.dawncraft.magnetics.block;
 
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.AbstractRailBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.BlockState;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
-import net.minecraft.entity.item.minecart.AbstractMinecartEntity;
-import net.minecraft.state.EnumProperty;
-import net.minecraft.state.Property;
-import net.minecraft.state.StateContainer;
-import net.minecraft.state.properties.BlockStateProperties;
-import net.minecraft.state.properties.RailShape;
-import net.minecraft.util.Mirror;
-import net.minecraft.util.Rotation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.util.math.vector.Vector3d;
-import net.minecraft.world.IBlockReader;
-import net.minecraft.world.World;
-import net.minecraftforge.common.ToolType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.entity.vehicle.AbstractMinecart;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.BaseRailBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Mirror;
+import net.minecraft.world.level.block.Rotation;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.block.state.properties.RailShape;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * Magnet rail
  *
  * @author QingChenW
  */
-public class BlockMagnetRail extends AbstractRailBlock
+public class BlockMagnetRail extends BaseRailBlock
 {
     public static final EnumProperty<RailShape> SHAPE = BlockStateProperties.RAIL_SHAPE_STRAIGHT;
 
     public BlockMagnetRail()
     {
-        super(true, AbstractBlock.Properties.of(Material.DECORATION)
+        super(true, BlockBehaviour.Properties.of()
                 .noCollission()
                 .strength(0.7F)
-                .sound(SoundType.METAL)
-                .harvestTool(ToolType.PICKAXE)
-                .harvestLevel(0));
-        this.registerDefaultState(this.stateDefinition.any().setValue(SHAPE, RailShape.NORTH_SOUTH));
+                .sound(SoundType.METAL));
+        this.registerDefaultState(this.stateDefinition.any()
+                .setValue(SHAPE, RailShape.NORTH_SOUTH)
+                .setValue(WATERLOGGED, Boolean.valueOf(false)));
     }
 
     @Override
-    public boolean isFlexibleRail(BlockState state, IBlockReader world, BlockPos pos)
+    public boolean isFlexibleRail(BlockState state, BlockGetter level, BlockPos pos)
     {
         return false;
     }
 
     @Override
-    public float getRailMaxSpeed(BlockState state, World world, BlockPos pos, AbstractMinecartEntity cart)
+    public float getRailMaxSpeed(BlockState state, Level level, BlockPos pos, AbstractMinecart cart)
     {
         return 0.6F;
     }
@@ -59,15 +57,15 @@ public class BlockMagnetRail extends AbstractRailBlock
     }
 
     @Override
-    protected void createBlockStateDefinition(StateContainer.Builder<Block, BlockState> builder)
+    protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder)
     {
-        builder.add(SHAPE);
+        builder.add(SHAPE, WATERLOGGED);
     }
 
     @Override
-    public void onMinecartPass(BlockState state, World world, BlockPos pos, AbstractMinecartEntity cart)
+    public void onMinecartPass(BlockState state, Level level, BlockPos pos, AbstractMinecart cart)
     {
-        Vector3d motion = cart.getDeltaMovement();
+        Vec3 motion = cart.getDeltaMovement();
         double multiplier = cart.isVehicle() ? 1.25D : 1.66D;
         cart.setDeltaMovement(motion.x * multiplier, motion.y, motion.z * multiplier);
     }

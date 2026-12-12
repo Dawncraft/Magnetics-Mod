@@ -1,15 +1,15 @@
 package io.github.dawncraft.magnetics.container;
 
 import io.github.dawncraft.magnetics.tileentity.TileEntityPosTerminal;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.inventory.container.Slot;
-import net.minecraft.item.ItemStack;
-import net.minecraft.network.PacketBuffer;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.items.SlotItemHandler;
 
 /**
@@ -17,22 +17,22 @@ import net.minecraftforge.items.SlotItemHandler;
  *
  * @author QingChenW
  */
-public class ContainerPosTerminal extends Container
+public class ContainerPosTerminal extends AbstractContainerMenu
 {
     private final TileEntityPosTerminal tileEntityPosTerminal;
 
-    public ContainerPosTerminal(int windowId, PlayerInventory playerInv, PacketBuffer extraData)
+    public ContainerPosTerminal(int windowId, Inventory playerInv, FriendlyByteBuf extraData)
     {
-        this(windowId, playerInv, playerInv.player.level.getBlockEntity(extraData.readBlockPos()));
+        this(windowId, playerInv, playerInv.player.level().getBlockEntity(extraData.readBlockPos()));
     }
 
-    public ContainerPosTerminal(int windowId, PlayerInventory playerInv, TileEntity tileEntity)
+    public ContainerPosTerminal(int windowId, Inventory playerInv, BlockEntity blockEntity)
     {
         super(ModContainers.POS_TERMINAL.get(), windowId);
-        this.tileEntityPosTerminal = (TileEntityPosTerminal) tileEntity;
-        if (tileEntity != null)
+        this.tileEntityPosTerminal = blockEntity instanceof TileEntityPosTerminal ? (TileEntityPosTerminal) blockEntity : null;
+        if (this.tileEntityPosTerminal != null)
         {
-            tileEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null).ifPresent(itemHandler -> {
+            this.tileEntityPosTerminal.getCapability(ForgeCapabilities.ITEM_HANDLER, null).ifPresent(itemHandler -> {
                 this.addSlot(new SlotItemHandler(itemHandler, 0, 17, 8));
             });
         }
@@ -50,7 +50,7 @@ public class ContainerPosTerminal extends Container
     }
 
     @Override
-    public boolean stillValid(PlayerEntity player)
+    public boolean stillValid(Player player)
     {
         if (this.tileEntityPosTerminal == null || this.tileEntityPosTerminal.getLevel() == null)
         {
@@ -65,7 +65,7 @@ public class ContainerPosTerminal extends Container
     }
 
     @Override
-    public ItemStack quickMoveStack(PlayerEntity player, int index)
+    public ItemStack quickMoveStack(Player player, int index)
     {
         ItemStack oldItemstack = ItemStack.EMPTY;
         Slot slot = this.slots.get(index);

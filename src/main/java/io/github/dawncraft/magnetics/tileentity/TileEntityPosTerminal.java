@@ -11,42 +11,44 @@ import javax.annotation.Nullable;
 import io.github.dawncraft.magnetics.api.item.IItemCard;
 import io.github.dawncraft.magnetics.container.ContainerPosTerminal;
 import io.github.dawncraft.magnetics.sound.ModSounds;
-import net.minecraft.block.BlockState;
-import net.minecraft.entity.player.PlayerEntity;
-import net.minecraft.entity.player.PlayerInventory;
-import net.minecraft.inventory.container.Container;
-import net.minecraft.inventory.container.INamedContainerProvider;
-import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.CompoundNBT;
-import net.minecraft.nbt.INBT;
-import net.minecraft.nbt.ListNBT;
-import net.minecraft.nbt.StringNBT;
-import net.minecraft.network.NetworkManager;
-import net.minecraft.network.play.server.SUpdateTileEntityPacket;
-import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.Direction;
-import net.minecraft.util.INameable;
-import net.minecraft.util.SoundCategory;
-import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.Packet;
+import net.minecraft.network.protocol.game.ClientGamePacketListener;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.Nameable;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.common.capabilities.ForgeCapabilities;
 import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.CapabilityItemHandler;
 import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 
 /**
- * POS terminal's tile entity
+ * POS terminal's block entity
  *
  * @author QingChenW
  */
-public class TileEntityPosTerminal extends TileEntity implements INamedContainerProvider, INameable
+public class TileEntityPosTerminal extends BlockEntity implements MenuProvider, Nameable
 {
     public static final String DEVICE_NAME = "pos_terminal";
     public static final String[] METHOD_NAMES = { "hasCard", "readCard", "writeCard" };
 
-    private ITextComponent customName;
+    private Component customName;
     private ItemStack lastCard = ItemStack.EMPTY;
     private final Set<String> computerList = new LinkedHashSet<>();
     private String connected = "";
@@ -73,17 +75,17 @@ public class TileEntityPosTerminal extends TileEntity implements INamedContainer
     };
     private final LazyOptional<IItemHandler> inventoryCap = LazyOptional.of(() -> this.inventory);
 
-    public TileEntityPosTerminal()
+    public TileEntityPosTerminal(BlockPos pos, BlockState state)
     {
-        super(ModTileEntities.POS_TERMINAL.get());
+        super(ModTileEntities.POS_TERMINAL.get(), pos, state);
     }
 
     /**
      * 当POS机被刷卡时
      */
-    public void onCardSwiped(PlayerEntity player, ItemStack stack)
+    public void onCardSwiped(Player player, ItemStack stack)
     {
-        player.level.playSound(null, this.getBlockPos(), ModSounds.BLOCK_POS_TERMINAL_SWIPE.get(), SoundCategory.BLOCKS, 1.0F, 1.0F);
+        player.level().playSound(null, this.getBlockPos(), ModSounds.BLOCK_POS_TERMINAL_SWIPE.get(), SoundSource.BLOCKS, 1.0F, 1.0F);
         this.lastCard = stack.copy();
         this.setChanged();
         this.sendUpdatePacket();
@@ -144,88 +146,92 @@ public class TileEntityPosTerminal extends TileEntity implements INamedContainer
         return false;
     }
 
-    public void setCustomName(ITextComponent name)
+    public void setCustomName(Component name)
     {
         this.customName = name;
         this.setChanged();
     }
 
     @Override
-    public ITextComponent getName()
+    public Component getName()
     {
-        return this.customName != null ? this.customName : new TranslationTextComponent("container.magnetics.pos_terminal");
+        return this.customName != null ? this.customName : Component.translatable("container.magnetics.pos_terminal");
     }
 
     @Override
-    public ITextComponent getDisplayName()
+    public Component getDisplayName()
     {
         return this.getName();
     }
 
     @Nullable
     @Override
-    public ITextComponent getCustomName()
+    public Component getCustomName()
     {
         return this.customName;
     }
 
     @Nullable
     @Override
-    public Container createMenu(int windowId, PlayerInventory playerInventory, PlayerEntity player)
+    public AbstractContainerMenu createMenu(int windowId, Inventory playerInventory, Player player)
     {
         return new ContainerPosTerminal(windowId, playerInventory, this);
     }
 
-    private CompoundNBT writeSyncData(CompoundNBT tag)
+    private CompoundTag writeSyncData(CompoundTag tag)
     {
-        tag.put("Last", this.lastCard.save(new CompoundNBT()));
+        tag.put("Last", this.lastCard.save(new CompoundTag()));
         tag.putString("Connect", this.connected);
-        ListNBT list = new ListNBT();
+        ListTag list = new ListTag();
         for (String s : this.computerList)
         {
-            list.add(StringNBT.valueOf(s));
+            list.add(StringTag.valueOf(s));
         }
         tag.put("List", list);
         return tag;
     }
 
-    private void readSyncData(CompoundNBT tag)
+    private void readSyncData(CompoundTag tag)
     {
         this.lastCard = ItemStack.of(tag.getCompound("Last"));
         this.connected = tag.getString("Connect");
-        ListNBT list = tag.getList("List", Constants.NBT.TAG_STRING);
+        ListTag list = tag.getList("List", Tag.TAG_STRING);
         this.computerList.clear();
-        for (INBT tagString : list)
+        for (Tag tagString : list)
         {
             this.computerList.add(tagString.getAsString());
         }
     }
 
     @Override
-    public CompoundNBT getUpdateTag()
+    public CompoundTag getUpdateTag()
     {
-        CompoundNBT tag = this.save(new CompoundNBT());
+        CompoundTag tag = this.saveWithoutMetadata();
         return this.writeSyncData(tag);
     }
 
     @Override
-    public void handleUpdateTag(BlockState state, CompoundNBT tag)
+    public void handleUpdateTag(CompoundTag tag)
     {
-        this.load(state, tag);
+        this.load(tag);
         this.readSyncData(tag);
     }
 
     @Nullable
     @Override
-    public SUpdateTileEntityPacket getUpdatePacket()
+    public Packet<ClientGamePacketListener> getUpdatePacket()
     {
-        return new SUpdateTileEntityPacket(this.getBlockPos(), 0, this.writeSyncData(new CompoundNBT()));
+        return ClientboundBlockEntityDataPacket.create(this);
     }
 
     @Override
-    public void onDataPacket(NetworkManager manager, SUpdateTileEntityPacket packet)
+    public void onDataPacket(Connection manager, ClientboundBlockEntityDataPacket packet)
     {
-        this.readSyncData(packet.getTag());
+        CompoundTag tag = packet.getTag();
+        if (tag != null)
+        {
+            this.readSyncData(tag);
+        }
     }
 
     public void sendUpdatePacket()
@@ -233,7 +239,7 @@ public class TileEntityPosTerminal extends TileEntity implements INamedContainer
         if (this.level != null && !this.level.isClientSide)
         {
             BlockState state = this.getBlockState();
-            this.level.sendBlockUpdated(this.getBlockPos(), state, state, Constants.BlockFlags.BLOCK_UPDATE);
+            this.level.sendBlockUpdated(this.getBlockPos(), state, state, Block.UPDATE_CLIENTS);
         }
     }
 
@@ -241,7 +247,7 @@ public class TileEntityPosTerminal extends TileEntity implements INamedContainer
     @Override
     public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> capability, @Nullable Direction facing)
     {
-        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
+        if (capability == ForgeCapabilities.ITEM_HANDLER)
         {
             return this.inventoryCap.cast();
         }
@@ -249,19 +255,19 @@ public class TileEntityPosTerminal extends TileEntity implements INamedContainer
     }
 
     @Override
-    protected void invalidateCaps()
+    public void invalidateCaps()
     {
         super.invalidateCaps();
         this.inventoryCap.invalidate();
     }
 
     @Override
-    public void load(BlockState state, CompoundNBT tag)
+    public void load(CompoundTag tag)
     {
-        super.load(state, tag);
-        if (tag.contains("CustomName", Constants.NBT.TAG_STRING))
+        super.load(tag);
+        if (tag.contains("CustomName", Tag.TAG_STRING))
         {
-            this.customName = ITextComponent.Serializer.fromJson(tag.getString("CustomName"));
+            this.customName = Component.Serializer.fromJson(tag.getString("CustomName"));
         }
         this.inventory.deserializeNBT(tag.getCompound("Inventory"));
         this.lastCard = ItemStack.of(tag.getCompound("Last"));
@@ -269,17 +275,16 @@ public class TileEntityPosTerminal extends TileEntity implements INamedContainer
     }
 
     @Override
-    public CompoundNBT save(CompoundNBT tag)
+    protected void saveAdditional(CompoundTag tag)
     {
-        super.save(tag);
+        super.saveAdditional(tag);
         if (this.customName != null)
         {
-            tag.putString("CustomName", ITextComponent.Serializer.toJson(this.customName));
+            tag.putString("CustomName", Component.Serializer.toJson(this.customName));
         }
         tag.put("Inventory", this.inventory.serializeNBT());
-        tag.put("Last", this.lastCard.save(new CompoundNBT()));
+        tag.put("Last", this.lastCard.save(new CompoundTag()));
         tag.putString("Connect", this.connected);
-        return tag;
     }
 
     // Computer peripheral helpers

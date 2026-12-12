@@ -1,15 +1,15 @@
 package io.github.dawncraft.magnetics.block;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
-import net.minecraft.block.AbstractBlock;
-import net.minecraft.block.Block;
-import net.minecraft.block.OreBlock;
-import net.minecraft.block.SoundType;
-import net.minecraft.block.material.Material;
-import net.minecraftforge.common.ToolType;
-import net.minecraftforge.fml.RegistryObject;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.DropExperienceBlock;
+import net.minecraft.world.level.block.SoundType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.properties.NoteBlockInstrument;
+import net.minecraft.world.level.material.MapColor;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
+import net.minecraftforge.registries.RegistryObject;
 
 /**
  * Register mod blocks.
@@ -21,20 +21,20 @@ public class ModBlocks
     public static final DeferredRegister<Block> BLOCKS = DeferredRegister.create(ForgeRegistries.BLOCKS, MagneticsMod.MODID);
 
     public static final RegistryObject<Block> MAGNET_ORE = BLOCKS.register("magnet_ore",
-            () -> new OreBlock(AbstractBlock.Properties.of(Material.STONE)
+            () -> new DropExperienceBlock(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.STONE)
+                    .instrument(NoteBlockInstrument.BASEDRUM)
                     .requiresCorrectToolForDrops()
                     .strength(3.0F, 5.0F)
-                    .sound(SoundType.STONE)
-                    .harvestTool(ToolType.PICKAXE)
-                    .harvestLevel(1)));
+                    .sound(SoundType.STONE)));
 
     public static final RegistryObject<Block> MAGNET_BLOCK = BLOCKS.register("magnet_block",
-            () -> new Block(AbstractBlock.Properties.of(Material.METAL)
+            () -> new Block(BlockBehaviour.Properties.of()
+                    .mapColor(MapColor.METAL)
+                    .instrument(NoteBlockInstrument.IRON_XYLOPHONE)
                     .requiresCorrectToolForDrops()
                     .strength(5.0F, 10.0F)
-                    .sound(SoundType.METAL)
-                    .harvestTool(ToolType.PICKAXE)
-                    .harvestLevel(1)));
+                    .sound(SoundType.METAL)));
 
     public static final RegistryObject<BlockMagnetChest> MAGNET_CHEST = BLOCKS.register("magnet_chest",
             BlockMagnetChest::new);

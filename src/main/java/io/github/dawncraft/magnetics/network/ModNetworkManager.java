@@ -1,16 +1,16 @@
 package io.github.dawncraft.magnetics.network;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.ServerPlayerEntity;
-import net.minecraft.util.RegistryKey;
-import net.minecraft.util.ResourceLocation;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
-import net.minecraftforge.fml.network.NetworkDirection;
-import net.minecraftforge.fml.network.NetworkRegistry;
-import net.minecraftforge.fml.network.PacketDistributor;
-import net.minecraftforge.fml.network.simple.SimpleChannel;
+import net.minecraft.core.BlockPos;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
 
 public class ModNetworkManager
 {
@@ -28,11 +28,11 @@ public class ModNetworkManager
         CHANNEL.messageBuilder(MessageWriteCard.class, nextID++, NetworkDirection.PLAY_TO_SERVER)
                 .encoder(MessageWriteCard::encode)
                 .decoder(MessageWriteCard::decode)
-                .consumer(MessageWriteCard::handle)
+                .consumerNetworkThread(MessageWriteCard::handle)
                 .add();
     }
 
-    public static void sendMessageToPlayer(Object msg, ServerPlayerEntity player)
+    public static void sendMessageToPlayer(Object msg, ServerPlayer player)
     {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), msg);
     }
@@ -42,12 +42,12 @@ public class ModNetworkManager
         CHANNEL.send(PacketDistributor.ALL.noArg(), msg);
     }
 
-    public static void sendMessageAroundPos(Object msg, RegistryKey<World> dim, BlockPos pos)
+    public static void sendMessageAroundPos(Object msg, ResourceKey<Level> dim, BlockPos pos)
     {
         CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(pos.getX(), pos.getY(), pos.getZ(), 64.0D, dim)), msg);
     }
 
-    public static void sendMessageToDimension(Object msg, RegistryKey<World> dim)
+    public static void sendMessageToDimension(Object msg, ResourceKey<Level> dim)
     {
         CHANNEL.send(PacketDistributor.DIMENSION.with(() -> dim), msg);
     }
