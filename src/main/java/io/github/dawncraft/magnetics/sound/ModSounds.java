@@ -1,11 +1,11 @@
 package io.github.dawncraft.magnetics.sound;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Register mod sounds.
@@ -14,8 +14,8 @@ import net.minecraftforge.registries.RegistryObject;
  */
 public class ModSounds
 {
-    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(ForgeRegistries.SOUND_EVENTS, MagneticsMod.MODID);
+    public static final DeferredRegister<SoundEvent> SOUNDS = DeferredRegister.create(Registries.SOUND_EVENT, MagneticsMod.MODID);
 
-    public static final RegistryObject<SoundEvent> BLOCK_POS_TERMINAL_SWIPE = SOUNDS.register("block.pos_terminal.swipe",
-            () -> SoundEvent.createVariableRangeEvent(new ResourceLocation(MagneticsMod.MODID, "block.pos_terminal.swipe")));
+    public static final DeferredHolder<SoundEvent, SoundEvent> BLOCK_POS_TERMINAL_SWIPE = SOUNDS.register("block.pos_terminal.swipe",
+            () -> SoundEvent.createVariableRangeEvent(ResourceLocation.fromNamespaceAndPath(MagneticsMod.MODID, "block.pos_terminal.swipe")));
 }

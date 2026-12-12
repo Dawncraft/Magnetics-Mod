@@ -2,24 +2,24 @@ package io.github.dawncraft.magnetics.recipe;
 
 import java.util.UUID;
 
+import io.github.dawncraft.magnetics.component.MagnetCardData;
+import io.github.dawncraft.magnetics.component.ModDataComponents;
 import io.github.dawncraft.magnetics.item.ItemMagnetCard;
 import io.github.dawncraft.magnetics.item.ModItems;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.NonNullList;
-import net.minecraft.core.RegistryAccess;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.ResourceLocation;
-import net.minecraft.world.inventory.CraftingContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingBookCategory;
+import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.CustomRecipe;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.level.Level;
 
 public class RecipeCardCloning extends CustomRecipe
 {
-    public RecipeCardCloning(ResourceLocation id, CraftingBookCategory category)
+    public RecipeCardCloning(CraftingBookCategory category)
     {
-        super(id, category);
+        super(category);
     }
 
     @Override
@@ -29,19 +29,19 @@ public class RecipeCardCloning extends CustomRecipe
     }
 
     @Override
-    public boolean matches(CraftingContainer inv, Level level)
+    public boolean matches(CraftingInput inv, Level level)
     {
         ItemStack source = ItemStack.EMPTY;
         int targetCount = 0;
 
-        for (int j = 0; j < inv.getContainerSize(); ++j)
+        for (int j = 0; j < inv.size(); ++j)
         {
             ItemStack stack = inv.getItem(j);
             if (!stack.isEmpty())
             {
-                if (stack.getItem() == ModItems.MAGNET_CARD.get())
+                if (stack.is(ModItems.MAGNET_CARD.get()))
                 {
-                    if (stack.hasTag())
+                    if (ItemMagnetCard.hasCardData(stack))
                     {
                         if (!source.isEmpty())
                         {
@@ -65,19 +65,19 @@ public class RecipeCardCloning extends CustomRecipe
     }
 
     @Override
-    public ItemStack assemble(CraftingContainer inv, RegistryAccess registryAccess)
+    public ItemStack assemble(CraftingInput inv, HolderLookup.Provider registries)
     {
         ItemStack source = ItemStack.EMPTY;
         int targetCount = 0;
 
-        for (int j = 0; j < inv.getContainerSize(); ++j)
+        for (int j = 0; j < inv.size(); ++j)
         {
             ItemStack stack = inv.getItem(j);
             if (!stack.isEmpty())
             {
-                if (stack.getItem() == ModItems.MAGNET_CARD.get())
+                if (stack.is(ModItems.MAGNET_CARD.get()))
                 {
-                    if (stack.hasTag())
+                    if (ItemMagnetCard.hasCardData(stack))
                     {
                         if (!source.isEmpty())
                         {
@@ -99,10 +99,13 @@ public class RecipeCardCloning extends CustomRecipe
 
         if (!source.isEmpty() && targetCount >= 1)
         {
+            MagnetCardData sourceData = source.get(ModDataComponents.CARD_DATA.get());
+            if (sourceData == null)
+            {
+                return ItemStack.EMPTY;
+            }
             ItemStack target = new ItemStack(ModItems.MAGNET_CARD.get(), targetCount);
-            CompoundTag nbt = source.getTag().copy();
-            nbt.putString("UUID", UUID.randomUUID().toString());
-            target.setTag(nbt);
+            target.set(ModDataComponents.CARD_DATA.get(), sourceData.withUuid(UUID.randomUUID().toString()));
             return target;
         }
         else
@@ -112,13 +115,13 @@ public class RecipeCardCloning extends CustomRecipe
     }
 
     @Override
-    public NonNullList<ItemStack> getRemainingItems(CraftingContainer inv)
+    public NonNullList<ItemStack> getRemainingItems(CraftingInput inv)
     {
-        NonNullList<ItemStack> nonnulllist = NonNullList.withSize(inv.getContainerSize(), ItemStack.EMPTY);
+        NonNullList<ItemStack> nonnulllist = NonNullList.withSize(inv.size(), ItemStack.EMPTY);
         for (int i = 0; i < nonnulllist.size(); ++i)
         {
             ItemStack stack = inv.getItem(i);
-            if (stack.getItem() instanceof ItemMagnetCard && stack.hasTag())
+            if (stack.getItem() instanceof ItemMagnetCard && ItemMagnetCard.hasCardData(stack))
             {
                 ItemStack oldstack = stack.copy();
                 oldstack.setCount(1);

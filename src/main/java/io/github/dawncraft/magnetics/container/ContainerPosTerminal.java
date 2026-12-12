@@ -2,15 +2,14 @@ package io.github.dawncraft.magnetics.container;
 
 import io.github.dawncraft.magnetics.tileentity.TileEntityPosTerminal;
 import net.minecraft.core.BlockPos;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.items.SlotItemHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
 
 /**
  * POS terminal container
@@ -21,7 +20,7 @@ public class ContainerPosTerminal extends AbstractContainerMenu
 {
     private final TileEntityPosTerminal tileEntityPosTerminal;
 
-    public ContainerPosTerminal(int windowId, Inventory playerInv, FriendlyByteBuf extraData)
+    public ContainerPosTerminal(int windowId, Inventory playerInv, RegistryFriendlyByteBuf extraData)
     {
         this(windowId, playerInv, playerInv.player.level().getBlockEntity(extraData.readBlockPos()));
     }
@@ -29,12 +28,10 @@ public class ContainerPosTerminal extends AbstractContainerMenu
     public ContainerPosTerminal(int windowId, Inventory playerInv, BlockEntity blockEntity)
     {
         super(ModContainers.POS_TERMINAL.get(), windowId);
-        this.tileEntityPosTerminal = blockEntity instanceof TileEntityPosTerminal ? (TileEntityPosTerminal) blockEntity : null;
+        this.tileEntityPosTerminal = blockEntity instanceof TileEntityPosTerminal terminal ? terminal : null;
         if (this.tileEntityPosTerminal != null)
         {
-            this.tileEntityPosTerminal.getCapability(ForgeCapabilities.ITEM_HANDLER, null).ifPresent(itemHandler -> {
-                this.addSlot(new SlotItemHandler(itemHandler, 0, 17, 8));
-            });
+            this.addSlot(new SlotItemHandler(this.tileEntityPosTerminal.getInventory(), 0, 17, 8));
         }
         for (int i = 0; i < 3; ++i)
         {

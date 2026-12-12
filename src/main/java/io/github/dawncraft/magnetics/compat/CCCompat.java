@@ -3,7 +3,6 @@ package io.github.dawncraft.magnetics.compat;
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
 
-import dan200.computercraft.api.ForgeComputerCraftAPI;
 import dan200.computercraft.api.lua.IArguments;
 import dan200.computercraft.api.lua.ILuaContext;
 import dan200.computercraft.api.lua.LuaException;
@@ -11,9 +10,10 @@ import dan200.computercraft.api.lua.MethodResult;
 import dan200.computercraft.api.peripheral.IComputerAccess;
 import dan200.computercraft.api.peripheral.IDynamicPeripheral;
 import dan200.computercraft.api.peripheral.IPeripheral;
+import dan200.computercraft.api.peripheral.PeripheralCapability;
+import io.github.dawncraft.magnetics.tileentity.ModTileEntities;
 import io.github.dawncraft.magnetics.tileentity.TileEntityPosTerminal;
-import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.util.LazyOptional;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 /**
  * CC: Tweaked peripheral compatibility for POS Terminal.
@@ -22,16 +22,13 @@ import net.minecraftforge.common.util.LazyOptional;
  */
 public class CCCompat
 {
-    public static void register()
+    public static void registerCapabilities(RegisterCapabilitiesEvent event)
     {
-        ForgeComputerCraftAPI.registerPeripheralProvider((level, pos, side) -> {
-            BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof TileEntityPosTerminal)
-            {
-                return LazyOptional.of(() -> new PosTerminalPeripheral((TileEntityPosTerminal) blockEntity));
-            }
-            return LazyOptional.empty();
-        });
+        event.registerBlockEntity(
+                PeripheralCapability.get(),
+                ModTileEntities.POS_TERMINAL.get(),
+                (terminal, side) -> new PosTerminalPeripheral(terminal)
+        );
     }
 
     private static class PosTerminalPeripheral implements IDynamicPeripheral

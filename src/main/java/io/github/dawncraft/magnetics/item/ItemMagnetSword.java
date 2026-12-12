@@ -1,10 +1,9 @@
 package io.github.dawncraft.magnetics.item;
 
+import io.github.dawncraft.magnetics.component.ModDataComponents;
 import io.github.dawncraft.magnetics.util.Utils;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.SwordItem;
 import net.minecraft.world.item.Tier;
 
@@ -15,25 +14,15 @@ import net.minecraft.world.item.Tier;
  */
 public class ItemMagnetSword extends SwordItem
 {
-    public ItemMagnetSword(Tier tier, int attackDamageModifier, float attackSpeedModifier, Properties properties)
+    public ItemMagnetSword(Tier tier, Properties properties)
     {
-        super(tier, attackDamageModifier, attackSpeedModifier, properties);
+        super(tier, properties);
     }
 
     @Override
     public String getDescriptionId(ItemStack stack)
     {
         return super.getDescriptionId(stack) + (this.isPowered(stack) ? ".powered" : "");
-    }
-
-    @Override
-    public Rarity getRarity(ItemStack stack)
-    {
-        if (this.isPowered(stack))
-        {
-            return Rarity.EPIC;
-        }
-        return super.getRarity(stack);
     }
 
     @Override
@@ -55,11 +44,6 @@ public class ItemMagnetSword extends SwordItem
 
     public boolean isPowered(ItemStack stack)
     {
-        if (stack.hasTag())
-        {
-            CompoundTag nbt = stack.getTag();
-            return nbt.getBoolean("isPowered");
-        }
-        return false;
+        return Boolean.TRUE.equals(stack.get(ModDataComponents.POWERED.get()));
     }
 }

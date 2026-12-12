@@ -1,48 +1,48 @@
 package io.github.dawncraft.magnetics.network;
 
 import java.util.List;
-import java.util.function.Supplier;
 
+import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.api.item.IItemCard;
 import io.github.dawncraft.magnetics.container.ContainerPosTerminal;
 import io.github.dawncraft.magnetics.tileentity.TileEntityPosTerminal;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.network.NetworkEvent;
+import net.neoforged.neoforge.network.handling.IPayloadContext;
 
 /**
  * 当客户端使用pos机时发包给服务端
  *
  * @author QingChenW
  */
-public class MessageWriteCard
+public record MessageWriteCard(Operation op, String key, String value) implements CustomPacketPayload
 {
-    private final Operation op;
-    private final String key;
-    private final String value;
+    public static final CustomPacketPayload.Type<MessageWriteCard> TYPE =
+            new CustomPacketPayload.Type<>(ResourceLocation.fromNamespaceAndPath(MagneticsMod.MODID, "write_card"));
 
-    public MessageWriteCard(Operation op, String key, String value)
-    {
-        this.op = op;
-        this.key = key;
-        this.value = value;
-    }
+    public static final StreamCodec<FriendlyByteBuf, MessageWriteCard> STREAM_CODEC = StreamCodec.of(
+            (buf, msg) -> {
+                buf.writeEnum(msg.op);
+                buf.writeUtf(msg.key, 32);
+                buf.writeUtf(msg.value, 32767);
+            },
+            buf -> {
+                Operation op = buf.readEnum(Operation.class);
+                String key = buf.readUtf(32);
+                String value = buf.readUtf(32767);
+                return new MessageWriteCard(op, key, value);
+            }
+    );
 
-    public static MessageWriteCard decode(FriendlyByteBuf buf)
+    @Override
+    public Type<? extends CustomPacketPayload> type()
     {
-        Operation op = buf.readEnum(Operation.class);
-        String key = buf.readUtf(32);
-        String value = buf.readUtf(32767);
-        return new MessageWriteCard(op, key, value);
-    }
-
-    public void encode(FriendlyByteBuf buf)
-    {
-        buf.writeEnum(this.op);
-        buf.writeUtf(this.key, 32);
-        buf.writeUtf(this.value, 32767);
+        return TYPE;
     }
 
     public static MessageWriteCard createReadMessage(String key)
@@ -60,14 +60,11 @@ public class MessageWriteCard
         return new MessageWriteCard(Operation.CONNECT, id, "");
     }
 
-    public static void handle(MessageWriteCard msg, Supplier<NetworkEvent.Context> ctxSupplier)
+    public static void handle(MessageWriteCard msg, IPayloadContext context)
     {
-        NetworkEvent.Context ctx = ctxSupplier.get();
-        ctx.enqueueWork(() -> {
-            ServerPlayer serverPlayer = ctx.getSender();
-            if (serverPlayer != null && serverPlayer.containerMenu instanceof ContainerPosTerminal)
+        context.enqueueWork(() -> {
+            if (context.player() instanceof ServerPlayer serverPlayer && serverPlayer.containerMenu instanceof ContainerPosTerminal container)
             {
-                ContainerPosTerminal container = (ContainerPosTerminal) serverPlayer.containerMenu;
                 TileEntityPosTerminal tileEntity = container.getTileEntityPosTerminal();
                 if (tileEntity == null)
                 {
@@ -105,7 +102,6 @@ public class MessageWriteCard
                 container.broadcastChanges();
             }
         });
-        ctx.setPacketHandled(true);
     }
 
     public static String readCard(TileEntityPosTerminal tileEntityPosTerminal, String key)
@@ -113,9 +109,8 @@ public class MessageWriteCard
         if (!key.isEmpty())
         {
             ItemStack stack = tileEntityPosTerminal.getCard();
-            if (stack.getItem() instanceof IItemCard)
+            if (stack.getItem() instanceof IItemCard itemCard)
             {
-                IItemCard itemCard = (IItemCard) stack.getItem();
                 String value = itemCard.getData(stack, key);
                 if (value != null)
                 {

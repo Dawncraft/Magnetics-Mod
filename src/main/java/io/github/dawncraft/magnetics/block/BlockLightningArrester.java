@@ -8,7 +8,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Containers;
-import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
@@ -24,9 +23,9 @@ import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.VoxelShape;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.items.ItemHandlerHelper;
-import net.minecraftforge.network.NetworkHooks;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.items.IItemHandler;
+import net.neoforged.neoforge.items.ItemHandlerHelper;
 
 /**
  * Lightning arrester
@@ -47,7 +46,7 @@ public class BlockLightningArrester extends Block implements EntityBlock
     }
 
     @Override
-    public VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
+    protected VoxelShape getShape(BlockState state, BlockGetter level, BlockPos pos, CollisionContext context)
     {
         return SHAPE;
     }
@@ -60,33 +59,31 @@ public class BlockLightningArrester extends Block implements EntityBlock
     }
 
     @Override
-    public boolean hasAnalogOutputSignal(BlockState state)
+    protected boolean hasAnalogOutputSignal(BlockState state)
     {
         return true;
     }
 
     @Override
-    public int getAnalogOutputSignal(BlockState blockState, Level level, BlockPos pos)
+    protected int getAnalogOutputSignal(BlockState blockState, Level level, BlockPos pos)
     {
-        BlockEntity blockEntity = level.getBlockEntity(pos);
-        if (blockEntity != null)
+        IItemHandler itemHandler = level.getCapability(Capabilities.ItemHandler.BLOCK, pos, Direction.UP);
+        if (itemHandler != null)
         {
-            return blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP)
-                    .map(ItemHandlerHelper::calcRedstoneFromInventory)
-                    .orElse(0);
+            return ItemHandlerHelper.calcRedstoneFromInventory(itemHandler);
         }
         return 0;
     }
 
     @Override
-    public InteractionResult use(BlockState state, Level level, BlockPos pos, Player player, InteractionHand hand, BlockHitResult hit)
+    protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit)
     {
-        if (!level.isClientSide && player instanceof ServerPlayer)
+        if (!level.isClientSide && player instanceof ServerPlayer serverPlayer)
         {
             BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity instanceof TileEntityLightningArrester)
+            if (blockEntity instanceof TileEntityLightningArrester arrester)
             {
-                NetworkHooks.openScreen((ServerPlayer) player, (TileEntityLightningArrester) blockEntity, pos);
+                serverPlayer.openMenu(arrester, pos);
                 player.awardStat(ModStats.LIGHTNING_ARRESTER_INTERACTION);
             }
         }
@@ -94,24 +91,23 @@ public class BlockLightningArrester extends Block implements EntityBlock
     }
 
     @Override
-    public void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving)
+    protected void onRemove(BlockState state, Level level, BlockPos pos, BlockState newState, boolean isMoving)
     {
         if (!state.is(newState.getBlock()))
         {
             BlockEntity blockEntity = level.getBlockEntity(pos);
-            if (blockEntity != null)
+            if (blockEntity instanceof TileEntityLightningArrester arrester)
             {
-                blockEntity.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).ifPresent(itemHandler -> {
-                    for (int i = 0; i < itemHandler.getSlots(); ++i)
+                IItemHandler itemHandler = arrester.getInventory();
+                for (int i = 0; i < itemHandler.getSlots(); ++i)
+                {
+                    ItemStack itemStack = itemHandler.getStackInSlot(i);
+                    if (!itemStack.isEmpty())
                     {
-                        ItemStack itemStack = itemHandler.getStackInSlot(i);
-                        if (!itemStack.isEmpty())
-                        {
-                            Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
-                        }
+                        Containers.dropItemStack(level, pos.getX(), pos.getY(), pos.getZ(), itemStack);
                     }
-                    level.updateNeighbourForOutputSignal(pos, this);
-                });
+                }
+                level.updateNeighbourForOutputSignal(pos, this);
             }
             super.onRemove(state, level, pos, newState, isMoving);
         }

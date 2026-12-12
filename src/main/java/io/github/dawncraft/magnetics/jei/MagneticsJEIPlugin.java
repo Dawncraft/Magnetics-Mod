@@ -3,15 +3,19 @@ package io.github.dawncraft.magnetics.jei;
 import java.util.ArrayList;
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.api.recipe.LightningStrikeRecipeManager;
 import io.github.dawncraft.magnetics.block.ModBlocks;
+import io.github.dawncraft.magnetics.component.ModDataComponents;
 import io.github.dawncraft.magnetics.item.ModItems;
 import io.github.dawncraft.magnetics.recipe.LightningStrikeRecipeManagerImpl;
 import mezz.jei.api.IModPlugin;
 import mezz.jei.api.JeiPlugin;
 import mezz.jei.api.constants.VanillaTypes;
-import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
+import mezz.jei.api.ingredients.subtypes.ISubtypeInterpreter;
+import mezz.jei.api.ingredients.subtypes.UidContext;
 import mezz.jei.api.registration.IRecipeCatalystRegistration;
 import mezz.jei.api.registration.IRecipeCategoryRegistration;
 import mezz.jei.api.registration.IRecipeRegistration;
@@ -22,8 +26,8 @@ import net.minecraft.world.item.ItemStack;
 @JeiPlugin
 public class MagneticsJEIPlugin implements IModPlugin
 {
-    public static final ResourceLocation PLUGIN_UID = new ResourceLocation(MagneticsMod.MODID, "jei_plugin");
-    public static final ResourceLocation RECIPE_GUI = new ResourceLocation(MagneticsMod.MODID, "textures/gui/jei.png");
+    public static final ResourceLocation PLUGIN_UID = ResourceLocation.fromNamespaceAndPath(MagneticsMod.MODID, "jei_plugin");
+    public static final ResourceLocation RECIPE_GUI = ResourceLocation.fromNamespaceAndPath(MagneticsMod.MODID, "textures/gui/jei.png");
 
     @Override
     public ResourceLocation getPluginUid()
@@ -58,8 +62,21 @@ public class MagneticsJEIPlugin implements IModPlugin
     @Override
     public void registerItemSubtypes(ISubtypeRegistration registration)
     {
-        IIngredientSubtypeInterpreter<ItemStack> poweredInterpreter = (stack, context) ->
-                (stack.hasTag() && stack.getTag().getBoolean("isPowered")) ? "powered" : IIngredientSubtypeInterpreter.NONE;
+        ISubtypeInterpreter<ItemStack> poweredInterpreter = new ISubtypeInterpreter<>()
+        {
+            @Nullable
+            @Override
+            public Object getSubtypeData(ItemStack ingredient, UidContext context)
+            {
+                return Boolean.TRUE.equals(ingredient.get(ModDataComponents.POWERED.get())) ? Boolean.TRUE : null;
+            }
+
+            @Override
+            public String getLegacyStringSubtypeInfo(ItemStack ingredient, UidContext context)
+            {
+                return Boolean.TRUE.equals(ingredient.get(ModDataComponents.POWERED.get())) ? "powered" : "";
+            }
+        };
         registration.registerSubtypeInterpreter(VanillaTypes.ITEM_STACK, ModItems.MAGNET_SWORD.get(), poweredInterpreter);
         registration.registerSubtypeInterpreter(VanillaTypes.ITEM_STACK, ModItems.MAGNET_WAND.get(), poweredInterpreter);
     }

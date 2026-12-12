@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "ingredient": {
+    "tag": "c:ores/magnet"
+  },
+  "result": {
+    "id": "magnetics:magnet_ingot"
+  },
+  "experience": 0.7,
+  "cookingtime": 200
+}

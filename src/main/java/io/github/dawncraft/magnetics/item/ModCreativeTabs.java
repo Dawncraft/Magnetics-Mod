@@ -2,14 +2,18 @@ package io.github.dawncraft.magnetics.item;
 
 import io.github.dawncraft.magnetics.ConfigLoader;
 import io.github.dawncraft.magnetics.MagneticsMod;
+import io.github.dawncraft.magnetics.component.ModDataComponents;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.event.BuildCreativeModeTabContentsEvent;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.RegistryObject;
+import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.ItemLike;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Mod's creative tabs
@@ -20,7 +24,7 @@ public class ModCreativeTabs
 {
     public static final DeferredRegister<CreativeModeTab> CREATIVE_MODE_TABS = DeferredRegister.create(Registries.CREATIVE_MODE_TAB, MagneticsMod.MODID);
 
-    public static final RegistryObject<CreativeModeTab> MAGNETICS = CREATIVE_MODE_TABS.register("magnetics",
+    public static final DeferredHolder<CreativeModeTab, CreativeModeTab> MAGNETICS = CREATIVE_MODE_TABS.register("magnetics",
             () -> CreativeModeTab.builder()
                     .title(Component.translatable("itemGroup." + MagneticsMod.MODID))
                     .icon(() -> new ItemStack(ModItems.MAGNET.get()))
@@ -59,11 +63,25 @@ public class ModCreativeTabs
                     })
                     .build());
 
-    public static ItemStack createPoweredStack(net.minecraft.world.level.ItemLike item)
+    public static ItemStack createPoweredStack(ItemLike item)
     {
         ItemStack stack = new ItemStack(item);
-        stack.getOrCreateTag().putBoolean("isPowered", true);
+        setPowered(stack, true);
         return stack;
+    }
+
+    public static void setPowered(ItemStack stack, boolean powered)
+    {
+        if (powered)
+        {
+            stack.set(ModDataComponents.POWERED.get(), true);
+            stack.set(DataComponents.RARITY, Rarity.EPIC);
+        }
+        else
+        {
+            stack.remove(ModDataComponents.POWERED.get());
+            stack.remove(DataComponents.RARITY);
+        }
     }
 
     public static void addCreative(BuildCreativeModeTabContentsEvent event)

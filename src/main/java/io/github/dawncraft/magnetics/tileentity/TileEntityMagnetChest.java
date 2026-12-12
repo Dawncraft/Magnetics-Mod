@@ -97,7 +97,7 @@ public class TileEntityMagnetChest extends ChestBlockEntity
                 }
                 changed = true;
             }
-            else if (ItemStack.isSameItemSameTags(slotStack, itemStack))
+            else if (ItemStack.isSameItemSameComponents(slotStack, itemStack))
             {
                 int max = Math.min(itemStack.getMaxStackSize(), this.getMaxStackSize());
                 if (slotStack.getCount() < max)

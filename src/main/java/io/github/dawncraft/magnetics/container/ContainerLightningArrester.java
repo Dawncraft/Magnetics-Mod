@@ -2,16 +2,14 @@ package io.github.dawncraft.magnetics.container;
 
 import io.github.dawncraft.magnetics.tileentity.TileEntityLightningArrester;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
-import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.items.SlotItemHandler;
+import net.neoforged.neoforge.items.SlotItemHandler;
 
 /**
  * Lightning arrester container
@@ -22,7 +20,7 @@ public class ContainerLightningArrester extends AbstractContainerMenu
 {
     private final TileEntityLightningArrester tileEntityLightningArrester;
 
-    public ContainerLightningArrester(int windowId, Inventory playerInv, FriendlyByteBuf extraData)
+    public ContainerLightningArrester(int windowId, Inventory playerInv, RegistryFriendlyByteBuf extraData)
     {
         this(windowId, playerInv, playerInv.player.level().getBlockEntity(extraData.readBlockPos()));
     }
@@ -30,12 +28,10 @@ public class ContainerLightningArrester extends AbstractContainerMenu
     public ContainerLightningArrester(int windowId, Inventory playerInv, BlockEntity blockEntity)
     {
         super(ModContainers.LIGHTNING_ARRESTER.get(), windowId);
-        this.tileEntityLightningArrester = blockEntity instanceof TileEntityLightningArrester ? (TileEntityLightningArrester) blockEntity : null;
+        this.tileEntityLightningArrester = blockEntity instanceof TileEntityLightningArrester arrester ? arrester : null;
         if (this.tileEntityLightningArrester != null)
         {
-            this.tileEntityLightningArrester.getCapability(ForgeCapabilities.ITEM_HANDLER, Direction.UP).ifPresent(itemHandler -> {
-                this.addSlot(new SlotItemHandler(itemHandler, 0, 80, 49));
-            });
+            this.addSlot(new SlotItemHandler(this.tileEntityLightningArrester.getInventory(), 0, 80, 49));
         }
         for (int i = 0; i < 3; ++i)
         {

@@ -1,21 +1,21 @@
 package io.github.dawncraft.magnetics;
 
-import net.minecraftforge.common.ForgeConfigSpec;
+import net.neoforged.neoforge.common.ModConfigSpec;
 
 /**
- * Mod configuration using ForgeConfigSpec.
+ * Mod configuration using ModConfigSpec.
  *
  * @author QingChenW
  */
 public class ConfigLoader
 {
-    public static final ForgeConfigSpec SPEC;
-    public static final ForgeConfigSpec.BooleanValue USE_SEPARATE_CREATIVE_TAB;
-    public static final ForgeConfigSpec.IntValue LIGHTNING_STRIKE_ENERGY;
+    public static final ModConfigSpec SPEC;
+    public static final ModConfigSpec.BooleanValue USE_SEPARATE_CREATIVE_TAB;
+    public static final ModConfigSpec.IntValue LIGHTNING_STRIKE_ENERGY;
 
     static
     {
-        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+        ModConfigSpec.Builder builder = new ModConfigSpec.Builder();
 
         builder.push("general");
         USE_SEPARATE_CREATIVE_TAB = builder

@@ -17,19 +17,18 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.AABB;
-import net.minecraftforge.event.TickEvent;
-import net.minecraftforge.event.entity.EntityJoinLevelEvent;
-import net.minecraftforge.event.level.LevelEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.LogicalSide;
-import net.minecraftforge.fml.common.Mod;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
+import net.neoforged.neoforge.event.level.LevelEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
 
 /**
  * Events' listener
  *
  * @author QingChenW
  */
-@Mod.EventBusSubscriber(modid = MagneticsMod.MODID)
+@EventBusSubscriber(modid = MagneticsMod.MODID)
 public class EventListener
 {
     private static final Map<Level, Set<TileEntityLightningArrester>> LOADED_ARRESTERS = new WeakHashMap<>();
@@ -65,11 +64,11 @@ public class EventListener
     @SubscribeEvent
     public static void onLevelUnload(LevelEvent.Unload event)
     {
-        if (event.getLevel() instanceof Level)
+        if (event.getLevel() instanceof Level level)
         {
             synchronized (LOADED_ARRESTERS)
             {
-                LOADED_ARRESTERS.remove((Level) event.getLevel());
+                LOADED_ARRESTERS.remove(level);
             }
         }
     }
@@ -84,9 +83,8 @@ public class EventListener
     {
         Entity entity = event.getEntity();
         Level level = event.getLevel();
-        if (entity instanceof LightningBolt)
+        if (entity instanceof LightningBolt entityLightningBolt)
         {
-            LightningBolt entityLightningBolt = (LightningBolt) entity;
             BlockPos pos = entityLightningBolt.blockPosition();
 
             Set<TileEntityLightningArrester> arresters;
@@ -101,7 +99,7 @@ public class EventListener
                 double distance = Double.MAX_VALUE;
                 for (TileEntityLightningArrester candidate : arresters)
                 {
-                    if (candidate.isRemoved())
+                    if (candidate.isRemoved() || candidate.getLevel() != level || !level.isLoaded(candidate.getBlockPos()))
                     {
                         continue;
                     }
@@ -132,11 +130,11 @@ public class EventListener
      * @param event 玩家每刻更新事件
      */
     @SubscribeEvent
-    public static void onPlayerTick(TickEvent.PlayerTickEvent event)
+    public static void onPlayerTick(PlayerTickEvent.Post event)
     {
-        if (event.phase == TickEvent.Phase.END && event.side == LogicalSide.SERVER)
+        Player player = event.getEntity();
+        if (!player.level().isClientSide)
         {
-            Player player = event.player;
             if (ItemArmorSuit.getArmorCount(player, ModItems.MAGNET_ARMOR) == 4)
             {
                 if (player.getHealth() > 0.0F && !player.isSpectator())

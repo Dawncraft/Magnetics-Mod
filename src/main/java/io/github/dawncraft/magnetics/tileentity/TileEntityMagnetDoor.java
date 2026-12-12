@@ -1,6 +1,9 @@
 package io.github.dawncraft.magnetics.tileentity;
 
+import io.github.dawncraft.magnetics.component.ModDataComponents;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.util.StringUtil;
@@ -22,9 +25,36 @@ public class TileEntityMagnetDoor extends BlockEntity
     }
 
     @Override
-    protected void saveAdditional(CompoundTag compound)
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput componentInput)
     {
-        super.saveAdditional(compound);
+        super.applyImplicitComponents(componentInput);
+        String lockedUuid = componentInput.get(ModDataComponents.DOOR_LOCK_UUID.get());
+        if (!StringUtil.isNullOrEmpty(lockedUuid))
+        {
+            this.uuid = lockedUuid;
+        }
+    }
+
+    @Override
+    protected void collectImplicitComponents(DataComponentMap.Builder components)
+    {
+        super.collectImplicitComponents(components);
+        if (!StringUtil.isNullOrEmpty(this.uuid))
+        {
+            components.set(ModDataComponents.DOOR_LOCK_UUID.get(), this.uuid);
+        }
+    }
+
+    @Override
+    public void removeComponentsFromTag(CompoundTag tag)
+    {
+        tag.remove("UUID");
+    }
+
+    @Override
+    protected void saveAdditional(CompoundTag compound, HolderLookup.Provider registries)
+    {
+        super.saveAdditional(compound, registries);
         if (!StringUtil.isNullOrEmpty(this.uuid))
         {
             compound.putString("UUID", this.uuid);
@@ -32,9 +62,9 @@ public class TileEntityMagnetDoor extends BlockEntity
     }
 
     @Override
-    public void load(CompoundTag compound)
+    protected void loadAdditional(CompoundTag compound, HolderLookup.Provider registries)
     {
-        super.load(compound);
+        super.loadAdditional(compound, registries);
         if (compound.contains("UUID", Tag.TAG_STRING))
         {
             this.uuid = compound.getString("UUID");

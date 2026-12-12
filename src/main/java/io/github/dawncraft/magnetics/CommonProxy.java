@@ -1,7 +1,8 @@
 package io.github.dawncraft.magnetics;
 
 import io.github.dawncraft.magnetics.compat.CCCompat;
-import net.minecraftforge.fml.ModList;
+import net.neoforged.fml.ModList;
+import net.neoforged.neoforge.capabilities.RegisterCapabilitiesEvent;
 
 /**
  * Common mod compatibility helper.
@@ -22,11 +23,11 @@ public class CommonProxy
         isCCLoaded = checkModExist(CC_MODID);
     }
 
-    public static void registerCompat()
+    public static void registerCapabilities(RegisterCapabilitiesEvent event)
     {
-        if (isCCLoaded)
+        if (ModList.get().isLoaded(CC_MODID))
         {
-            CCCompat.register();
+            CCCompat.registerCapabilities(event);
         }
     }
 

@@ -12,7 +12,9 @@ import io.github.dawncraft.magnetics.api.item.IItemCard;
 import io.github.dawncraft.magnetics.container.ContainerPosTerminal;
 import io.github.dawncraft.magnetics.sound.ModSounds;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.component.DataComponentMap;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -32,11 +34,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
-import net.minecraftforge.common.capabilities.Capability;
-import net.minecraftforge.common.capabilities.ForgeCapabilities;
-import net.minecraftforge.common.util.LazyOptional;
-import net.minecraftforge.items.IItemHandler;
-import net.minecraftforge.items.ItemStackHandler;
+import net.neoforged.neoforge.items.ItemStackHandler;
 
 /**
  * POS terminal's block entity
@@ -73,11 +71,15 @@ public class TileEntityPosTerminal extends BlockEntity implements MenuProvider, 
             TileEntityPosTerminal.this.setChanged();
         }
     };
-    private final LazyOptional<IItemHandler> inventoryCap = LazyOptional.of(() -> this.inventory);
 
     public TileEntityPosTerminal(BlockPos pos, BlockState state)
     {
         super(ModTileEntities.POS_TERMINAL.get(), pos, state);
+    }
+
+    public ItemStackHandler getInventory()
+    {
+        return this.inventory;
     }
 
     /**
@@ -178,9 +180,9 @@ public class TileEntityPosTerminal extends BlockEntity implements MenuProvider, 
         return new ContainerPosTerminal(windowId, playerInventory, this);
     }
 
-    private CompoundTag writeSyncData(CompoundTag tag)
+    private CompoundTag writeSyncData(CompoundTag tag, HolderLookup.Provider registries)
     {
-        tag.put("Last", this.lastCard.save(new CompoundTag()));
+        tag.put("Last", this.lastCard.saveOptional(registries));
         tag.putString("Connect", this.connected);
         ListTag list = new ListTag();
         for (String s : this.computerList)
@@ -191,9 +193,9 @@ public class TileEntityPosTerminal extends BlockEntity implements MenuProvider, 
         return tag;
     }
 
-    private void readSyncData(CompoundTag tag)
+    private void readSyncData(CompoundTag tag, HolderLookup.Provider registries)
     {
-        this.lastCard = ItemStack.of(tag.getCompound("Last"));
+        this.lastCard = ItemStack.parseOptional(registries, tag.getCompound("Last"));
         this.connected = tag.getString("Connect");
         ListTag list = tag.getList("List", Tag.TAG_STRING);
         this.computerList.clear();
@@ -204,17 +206,17 @@ public class TileEntityPosTerminal extends BlockEntity implements MenuProvider, 
     }
 
     @Override
-    public CompoundTag getUpdateTag()
+    public CompoundTag getUpdateTag(HolderLookup.Provider registries)
     {
-        CompoundTag tag = this.saveWithoutMetadata();
-        return this.writeSyncData(tag);
+        CompoundTag tag = this.saveWithoutMetadata(registries);
+        return this.writeSyncData(tag, registries);
     }
 
     @Override
-    public void handleUpdateTag(CompoundTag tag)
+    public void handleUpdateTag(CompoundTag tag, HolderLookup.Provider registries)
     {
-        this.load(tag);
-        this.readSyncData(tag);
+        this.loadWithComponents(tag, registries);
+        this.readSyncData(tag, registries);
     }
 
     @Nullable
@@ -225,12 +227,12 @@ public class TileEntityPosTerminal extends BlockEntity implements MenuProvider, 
     }
 
     @Override
-    public void onDataPacket(Connection manager, ClientboundBlockEntityDataPacket packet)
+    public void onDataPacket(Connection manager, ClientboundBlockEntityDataPacket packet, HolderLookup.Provider registries)
     {
         CompoundTag tag = packet.getTag();
-        if (tag != null)
+        if (!tag.isEmpty())
         {
-            this.readSyncData(tag);
+            this.readSyncData(tag, registries);
         }
     }
 
@@ -243,47 +245,49 @@ public class TileEntityPosTerminal extends BlockEntity implements MenuProvider, 
         }
     }
 
-    @Nonnull
     @Override
-    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> capability, @Nullable Direction facing)
+    protected void applyImplicitComponents(BlockEntity.DataComponentInput componentInput)
     {
-        if (capability == ForgeCapabilities.ITEM_HANDLER)
-        {
-            return this.inventoryCap.cast();
-        }
-        return super.getCapability(capability, facing);
+        super.applyImplicitComponents(componentInput);
+        this.customName = componentInput.get(DataComponents.CUSTOM_NAME);
     }
 
     @Override
-    public void invalidateCaps()
+    protected void collectImplicitComponents(DataComponentMap.Builder components)
     {
-        super.invalidateCaps();
-        this.inventoryCap.invalidate();
+        super.collectImplicitComponents(components);
+        components.set(DataComponents.CUSTOM_NAME, this.customName);
     }
 
     @Override
-    public void load(CompoundTag tag)
+    public void removeComponentsFromTag(CompoundTag tag)
     {
-        super.load(tag);
+        tag.remove("CustomName");
+    }
+
+    @Override
+    protected void loadAdditional(CompoundTag tag, HolderLookup.Provider registries)
+    {
+        super.loadAdditional(tag, registries);
         if (tag.contains("CustomName", Tag.TAG_STRING))
         {
-            this.customName = Component.Serializer.fromJson(tag.getString("CustomName"));
+            this.customName = parseCustomNameSafe(tag.getString("CustomName"), registries);
         }
-        this.inventory.deserializeNBT(tag.getCompound("Inventory"));
-        this.lastCard = ItemStack.of(tag.getCompound("Last"));
+        this.inventory.deserializeNBT(registries, tag.getCompound("Inventory"));
+        this.lastCard = ItemStack.parseOptional(registries, tag.getCompound("Last"));
         this.connected = tag.getString("Connect");
     }
 
     @Override
-    protected void saveAdditional(CompoundTag tag)
+    protected void saveAdditional(CompoundTag tag, HolderLookup.Provider registries)
     {
-        super.saveAdditional(tag);
+        super.saveAdditional(tag, registries);
         if (this.customName != null)
         {
-            tag.putString("CustomName", Component.Serializer.toJson(this.customName));
+            tag.putString("CustomName", Component.Serializer.toJson(this.customName, registries));
         }
-        tag.put("Inventory", this.inventory.serializeNBT());
-        tag.put("Last", this.lastCard.save(new CompoundTag()));
+        tag.put("Inventory", this.inventory.serializeNBT(registries));
+        tag.put("Last", this.lastCard.saveOptional(registries));
         tag.putString("Connect", this.connected);
     }
 

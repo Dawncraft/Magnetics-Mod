@@ -11,15 +11,12 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * The mod's BlockEntityWithoutLevelRenderer
  *
  * @author QingChenW
  */
-@OnlyIn(Dist.CLIENT)
 public class ModTileEntityItemStackRenderer extends BlockEntityWithoutLevelRenderer
 {
     private static ModTileEntityItemStackRenderer instance;

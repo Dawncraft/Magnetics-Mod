@@ -51,16 +51,16 @@ public class BlockMagnetChest extends ChestBlock
     }
 
     @Override
-    public void entityInside(BlockState state, Level level, BlockPos pos, Entity entity)
+    protected void entityInside(BlockState state, Level level, BlockPos pos, Entity entity)
     {
         if (!level.isClientSide && entity.isAlive())
         {
-            if (entity instanceof ItemEntity)
+            if (entity instanceof ItemEntity itemEntity)
             {
                 BlockEntity blockEntity = level.getBlockEntity(pos);
-                if (blockEntity instanceof TileEntityMagnetChest)
+                if (blockEntity instanceof TileEntityMagnetChest chest)
                 {
-                    ((TileEntityMagnetChest) blockEntity).insertStackFromEntity((ItemEntity) entity);
+                    chest.insertStackFromEntity(itemEntity);
                 }
             }
         }

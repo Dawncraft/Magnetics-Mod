@@ -19,7 +19,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
-import net.minecraftforge.event.ForgeEventFactory;
+import net.neoforged.neoforge.event.EventHooks;
 
 /**
  * Utils
@@ -56,9 +56,9 @@ public class Utils
     @Nullable
     public static BlockPos findBlock(Block target, Level level, BlockPos start, int range)
     {
-        if (level instanceof ServerLevel)
+        if (level instanceof ServerLevel serverLevel)
         {
-            return ((ServerLevel) level).findNearestMapStructure(StructureTags.MINESHAFT, start, range, false);
+            return serverLevel.findNearestMapStructure(StructureTags.MINESHAFT, start, range, false);
         }
         return null;
     }
@@ -74,11 +74,10 @@ public class Utils
      */
     public static void summonLightningBoltAt(Entity owner, Level level, double x, double y, double z)
     {
-        if (!(level instanceof ServerLevel))
+        if (!(level instanceof ServerLevel serverLevel))
         {
             return;
         }
-        ServerLevel serverLevel = (ServerLevel) level;
         LightningBolt entityLightningBolt = EntityType.LIGHTNING_BOLT.create(serverLevel);
         if (entityLightningBolt == null)
         {
@@ -91,12 +90,12 @@ public class Utils
         AABB area = new AABB(x, y, z, x, y + 6.0D, z).inflate(3.0D);
         for (Entity entity : serverLevel.getEntities(entityLightningBolt, area))
         {
-            if (entity != owner && !ForgeEventFactory.onEntityStruckByLightning(entity, entityLightningBolt))
+            if (entity != owner && !EventHooks.onEntityStruckByLightning(entity, entityLightningBolt))
             {
                 entity.thunderHit(serverLevel, entityLightningBolt);
-                if (entity instanceof LivingEntity)
+                if (entity instanceof LivingEntity livingEntity)
                 {
-                    ((LivingEntity) entity).addEffect(new MobEffectInstance(ModPotions.PARALYSIS.get(), 60));
+                    livingEntity.addEffect(new MobEffectInstance(ModPotions.PARALYSIS, 60));
                 }
             }
         }

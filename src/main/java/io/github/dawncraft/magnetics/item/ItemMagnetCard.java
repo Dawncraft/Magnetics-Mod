@@ -3,13 +3,11 @@ package io.github.dawncraft.magnetics.item;
 import java.util.List;
 import java.util.UUID;
 
-import javax.annotation.Nullable;
-
 import io.github.dawncraft.magnetics.api.item.IItemCard;
+import io.github.dawncraft.magnetics.component.MagnetCardData;
+import io.github.dawncraft.magnetics.component.ModDataComponents;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.StringUtil;
 import net.minecraft.world.InteractionHand;
@@ -20,8 +18,6 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * A magnet card that can generate a random id and also can be written by other mods.
@@ -35,10 +31,15 @@ public class ItemMagnetCard extends Item implements IItemCard
         super(properties.stacksTo(16));
     }
 
+    public static boolean hasCardData(ItemStack stack)
+    {
+        return stack.has(ModDataComponents.CARD_DATA.get());
+    }
+
     @Override
     public int getMaxStackSize(ItemStack itemStack)
     {
-        return itemStack.hasTag() ? 1 : super.getMaxStackSize(itemStack);
+        return hasCardData(itemStack) ? 1 : super.getMaxStackSize(itemStack);
     }
 
     @Override
@@ -53,16 +54,13 @@ public class ItemMagnetCard extends Item implements IItemCard
         ItemStack stack = player.getItemInHand(hand);
         if (!level.isClientSide)
         {
-            CompoundTag existingTag = stack.getTag();
-            if (existingTag == null || !existingTag.contains("UUID", Tag.TAG_STRING))
+            MagnetCardData existing = stack.get(ModDataComponents.CARD_DATA.get());
+            if (existing == null || !existing.hasUuid())
             {
                 ItemStack newStack = new ItemStack(ModItems.MAGNET_CARD.get());
-                CompoundTag nbt = existingTag != null ? existingTag.copy() : new CompoundTag();
-                nbt.putString("UUID", UUID.randomUUID().toString());
-                nbt.putString("Owner", player.getName().getString());
-                nbt.putString("Text", "");
-                nbt.put("Data", new CompoundTag());
-                newStack.setTag(nbt);
+                MagnetCardData base = existing != null ? existing : MagnetCardData.EMPTY;
+                MagnetCardData initialized = base.initialized(UUID.randomUUID().toString(), player.getName().getString());
+                newStack.set(ModDataComponents.CARD_DATA.get(), initialized);
 
                 if (!player.getAbilities().instabuild)
                 {
@@ -90,17 +88,16 @@ public class ItemMagnetCard extends Item implements IItemCard
      * 7为全部隐藏
      */
     @Override
-    @OnlyIn(Dist.CLIENT)
-    public void appendHoverText(ItemStack stack, @Nullable Level level, List<Component> tooltip, TooltipFlag flag)
+    public void appendHoverText(ItemStack stack, Item.TooltipContext context, List<Component> tooltip, TooltipFlag flag)
     {
-        if (stack.hasTag())
+        MagnetCardData cardData = stack.get(ModDataComponents.CARD_DATA.get());
+        if (cardData != null)
         {
-            CompoundTag nbt = stack.getTag();
-            int hideFlags = nbt.contains("CardHideFlags", Tag.TAG_ANY_NUMERIC) ? nbt.getInt("CardHideFlags") : 0;
+            int hideFlags = cardData.hideFlags();
 
             if ((hideFlags & 1) == 0)
             {
-                String uuid = nbt.getString("UUID");
+                String uuid = cardData.uuid();
                 if (!StringUtil.isNullOrEmpty(uuid))
                 {
                     tooltip.add(Component.translatable(this.getDescriptionId() + ".desc.id", uuid).withStyle(ChatFormatting.GRAY));
@@ -108,7 +105,7 @@ public class ItemMagnetCard extends Item implements IItemCard
             }
             if ((hideFlags & 2) == 0)
             {
-                String name = nbt.getString("Owner");
+                String name = cardData.owner();
                 if (!StringUtil.isNullOrEmpty(name))
                 {
                     tooltip.add(Component.translatable(this.getDescriptionId() + ".desc.name", name).withStyle(ChatFormatting.GRAY));
@@ -116,7 +113,7 @@ public class ItemMagnetCard extends Item implements IItemCard
             }
             if ((hideFlags & 4) == 0)
             {
-                String text = nbt.getString("Text");
+                String text = cardData.text();
                 if (!StringUtil.isNullOrEmpty(text))
                 {
                     tooltip.add(Component.translatable(this.getDescriptionId() + ".desc.text", text).withStyle(ChatFormatting.GRAY));
@@ -132,20 +129,28 @@ public class ItemMagnetCard extends Item implements IItemCard
     @Override
     public String getData(ItemStack stack, String key)
     {
-        if (stack.hasTag())
+        MagnetCardData cardData = stack.get(ModDataComponents.CARD_DATA.get());
+        if (cardData != null)
         {
-            CompoundTag nbt = stack.getTag();
-            if (key.equals("UUID") || key.equals("Owner") || key.equals("Text"))
+            if (key.equals("UUID"))
             {
-                return nbt.getString(key);
+                return cardData.uuid();
+            }
+            else if (key.equals("Owner"))
+            {
+                return cardData.owner();
+            }
+            else if (key.equals("Text"))
+            {
+                return cardData.text();
             }
             else if (key.equals("CardHideFlags"))
             {
-                return String.valueOf(nbt.getInt(key));
+                return String.valueOf(cardData.hideFlags());
             }
             else
             {
-                return stack.getOrCreateTagElement("Data").getString(key);
+                return cardData.data().getOrDefault(key, "");
             }
         }
         return null;
@@ -154,20 +159,20 @@ public class ItemMagnetCard extends Item implements IItemCard
     @Override
     public void setData(ItemStack stack, String key, String value)
     {
-        CompoundTag nbt = stack.getOrCreateTag();
+        MagnetCardData cardData = stack.getOrDefault(ModDataComponents.CARD_DATA.get(), MagnetCardData.EMPTY);
         if (key.equals("UUID") || key.equals("Owner"))
         {
             throw new IItemCard.WriteException("read-only");
         }
         else if (key.equals("Text"))
         {
-            nbt.putString(key, value);
+            stack.set(ModDataComponents.CARD_DATA.get(), cardData.withText(value));
         }
         else if (key.equals("CardHideFlags"))
         {
             try
             {
-                nbt.putInt(key, Integer.parseInt(value));
+                stack.set(ModDataComponents.CARD_DATA.get(), cardData.withHideFlags(Integer.parseInt(value)));
             }
             catch (NumberFormatException e)
             {
@@ -176,7 +181,7 @@ public class ItemMagnetCard extends Item implements IItemCard
         }
         else
         {
-            stack.getOrCreateTagElement("Data").putString(key, value);
+            stack.set(ModDataComponents.CARD_DATA.get(), cardData.withCustomEntry(key, value));
         }
     }
 }

@@ -2,63 +2,51 @@ package io.github.dawncraft.magnetics.network;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
 import net.minecraft.core.BlockPos;
-import net.minecraft.resources.ResourceKey;
-import net.minecraft.resources.ResourceLocation;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.level.Level;
-import net.minecraftforge.network.NetworkDirection;
-import net.minecraftforge.network.NetworkRegistry;
-import net.minecraftforge.network.PacketDistributor;
-import net.minecraftforge.network.simple.SimpleChannel;
+import net.neoforged.neoforge.network.PacketDistributor;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+import net.neoforged.neoforge.network.registration.PayloadRegistrar;
 
 public class ModNetworkManager
 {
     private static final String PROTOCOL_VERSION = "1";
-    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            new ResourceLocation(MagneticsMod.MODID, "main"),
-            () -> PROTOCOL_VERSION,
-            PROTOCOL_VERSION::equals,
-            PROTOCOL_VERSION::equals
-    );
-    private static int nextID = 0;
 
-    public static void init()
+    public static void register(RegisterPayloadHandlersEvent event)
     {
-        CHANNEL.messageBuilder(MessageWriteCard.class, nextID++, NetworkDirection.PLAY_TO_SERVER)
-                .encoder(MessageWriteCard::encode)
-                .decoder(MessageWriteCard::decode)
-                .consumerNetworkThread(MessageWriteCard::handle)
-                .add();
+        PayloadRegistrar registrar = event.registrar(MagneticsMod.MODID).versioned(PROTOCOL_VERSION);
+        registrar.playToServer(MessageWriteCard.TYPE, MessageWriteCard.STREAM_CODEC, MessageWriteCard::handle);
     }
 
-    public static void sendMessageToPlayer(Object msg, ServerPlayer player)
+    public static void sendMessageToPlayer(CustomPacketPayload msg, ServerPlayer player)
     {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), msg);
+        PacketDistributor.sendToPlayer(player, msg);
     }
 
-    public static void sendMessageToAll(Object msg)
+    public static void sendMessageToAll(CustomPacketPayload msg)
     {
-        CHANNEL.send(PacketDistributor.ALL.noArg(), msg);
+        PacketDistributor.sendToAllPlayers(msg);
     }
 
-    public static void sendMessageAroundPos(Object msg, ResourceKey<Level> dim, BlockPos pos)
+    public static void sendMessageAroundPos(CustomPacketPayload msg, ServerLevel level, BlockPos pos)
     {
-        CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(pos.getX(), pos.getY(), pos.getZ(), 64.0D, dim)), msg);
+        PacketDistributor.sendToPlayersNear(level, null, pos.getX(), pos.getY(), pos.getZ(), 64.0D, msg);
     }
 
-    public static void sendMessageToDimension(Object msg, ResourceKey<Level> dim)
+    public static void sendMessageToDimension(CustomPacketPayload msg, ServerLevel level)
     {
-        CHANNEL.send(PacketDistributor.DIMENSION.with(() -> dim), msg);
+        PacketDistributor.sendToPlayersInDimension(level, msg);
     }
 
-    public static void sendMessageToAllTracking(Object msg, Entity entity)
+    public static void sendMessageToAllTracking(CustomPacketPayload msg, Entity entity)
     {
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> entity), msg);
+        PacketDistributor.sendToPlayersTrackingEntity(entity, msg);
     }
 
-    public static void sendMessageToServer(Object msg)
+    public static void sendMessageToServer(CustomPacketPayload msg)
     {
-        CHANNEL.sendToServer(msg);
+        PacketDistributor.sendToServer(msg);
     }
 }

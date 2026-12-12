@@ -5,9 +5,9 @@ import java.util.Map;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.api.recipe.LightningStrikeRecipeManager;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.registries.ForgeRegistries;
 
 public class LightningStrikeRecipeManagerImpl extends LightningStrikeRecipeManager
 {
@@ -30,7 +30,7 @@ public class LightningStrikeRecipeManagerImpl extends LightningStrikeRecipeManag
     public void addRecipe(Item input, IRecipe recipe)
     {
         if (!this.hasRecipe(input)) this.recipes.put(input, recipe);
-        else MagneticsMod.logger().error("Has already registered recipe for item: " + ForgeRegistries.ITEMS.getKey(input));
+        else MagneticsMod.logger().error("Has already registered recipe for item: " + BuiltInRegistries.ITEM.getKey(input));
     }
 
     @Override

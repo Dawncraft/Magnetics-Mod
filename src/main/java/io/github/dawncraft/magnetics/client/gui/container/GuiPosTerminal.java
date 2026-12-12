@@ -18,18 +18,15 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * POS terminal gui
  *
  * @author QingChenW
  */
-@OnlyIn(Dist.CLIENT)
 public class GuiPosTerminal extends AbstractContainerScreen<ContainerPosTerminal>
 {
-    private static final ResourceLocation POS_TERMINAL_GUI_TEXTURES = new ResourceLocation(MagneticsMod.MODID, "textures/gui/pos_terminal.png");
+    private static final ResourceLocation POS_TERMINAL_GUI_TEXTURES = ResourceLocation.fromNamespaceAndPath(MagneticsMod.MODID, "textures/gui/pos_terminal.png");
 
     private final TileEntityPosTerminal tileEntityPosTerminal;
     private ItemStack lastCard = ItemStack.EMPTY;
@@ -110,7 +107,6 @@ public class GuiPosTerminal extends AbstractContainerScreen<ContainerPosTerminal
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
     {
-        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTicks);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
     }
@@ -174,9 +170,8 @@ public class GuiPosTerminal extends AbstractContainerScreen<ContainerPosTerminal
             if (!ItemStack.matches(this.lastCard, currentLast))
             {
                 this.lastCard = currentLast.copy();
-                if (this.lastCard.getItem() instanceof IItemCard)
+                if (this.lastCard.getItem() instanceof IItemCard itemCard)
                 {
-                    IItemCard itemCard = (IItemCard) this.lastCard.getItem();
                     String owner = itemCard.getData(this.lastCard, "Owner");
                     String uuid = itemCard.getData(this.lastCard, "UUID");
                     String shortUuid = (uuid != null && uuid.length() >= 6) ? uuid.substring(0, 6) : (uuid != null ? uuid : "");
@@ -184,7 +179,5 @@ public class GuiPosTerminal extends AbstractContainerScreen<ContainerPosTerminal
                 }
             }
         }
-        this.keyField.tick();
-        this.valueField.tick();
     }
 }

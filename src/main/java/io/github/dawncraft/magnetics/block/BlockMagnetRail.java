@@ -1,5 +1,7 @@
 package io.github.dawncraft.magnetics.block;
 
+import com.mojang.serialization.MapCodec;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.world.entity.vehicle.AbstractMinecart;
 import net.minecraft.world.level.BlockGetter;
@@ -25,6 +27,7 @@ import net.minecraft.world.phys.Vec3;
  */
 public class BlockMagnetRail extends BaseRailBlock
 {
+    public static final MapCodec<BlockMagnetRail> CODEC = simpleCodec(props -> new BlockMagnetRail());
     public static final EnumProperty<RailShape> SHAPE = BlockStateProperties.RAIL_SHAPE_STRAIGHT;
 
     public BlockMagnetRail()
@@ -36,6 +39,12 @@ public class BlockMagnetRail extends BaseRailBlock
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(SHAPE, RailShape.NORTH_SOUTH)
                 .setValue(WATERLOGGED, Boolean.valueOf(false)));
+    }
+
+    @Override
+    protected MapCodec<? extends BaseRailBlock> codec()
+    {
+        return CODEC;
     }
 
     @Override
@@ -71,7 +80,7 @@ public class BlockMagnetRail extends BaseRailBlock
     }
 
     @Override
-    public BlockState rotate(BlockState state, Rotation rot)
+    protected BlockState rotate(BlockState state, Rotation rot)
     {
         switch (rot)
         {
@@ -131,7 +140,7 @@ public class BlockMagnetRail extends BaseRailBlock
     }
 
     @Override
-    public BlockState mirror(BlockState state, Mirror mirrorIn)
+    protected BlockState mirror(BlockState state, Mirror mirrorIn)
     {
         RailShape railshape = state.getValue(SHAPE);
         switch (mirrorIn)

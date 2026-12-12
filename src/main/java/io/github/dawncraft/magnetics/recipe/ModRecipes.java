@@ -2,31 +2,32 @@ package io.github.dawncraft.magnetics.recipe;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.api.recipe.LightningStrikeRecipeManager;
+import io.github.dawncraft.magnetics.item.ModCreativeTabs;
 import io.github.dawncraft.magnetics.item.ModItems;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.RecipeSerializer;
 import net.minecraft.world.item.crafting.SimpleCraftingRecipeSerializer;
 import net.minecraft.world.level.block.Block;
-import net.minecraftforge.event.furnace.FurnaceFuelBurnTimeEvent;
-import net.minecraftforge.eventbus.api.SubscribeEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.registries.DeferredRegister;
-import net.minecraftforge.registries.ForgeRegistries;
-import net.minecraftforge.registries.RegistryObject;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.furnace.FurnaceFuelBurnTimeEvent;
+import net.neoforged.neoforge.registries.DeferredHolder;
+import net.neoforged.neoforge.registries.DeferredRegister;
 
 /**
  * Register mod recipes.
  *
  * @author QingChenW
  */
-@Mod.EventBusSubscriber(modid = MagneticsMod.MODID)
+@EventBusSubscriber(modid = MagneticsMod.MODID)
 public class ModRecipes
 {
-    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(ForgeRegistries.RECIPE_SERIALIZERS, MagneticsMod.MODID);
+    public static final DeferredRegister<RecipeSerializer<?>> RECIPE_SERIALIZERS = DeferredRegister.create(Registries.RECIPE_SERIALIZER, MagneticsMod.MODID);
 
-    public static final RegistryObject<RecipeSerializer<RecipeCardCloning>> CARD_CLONING = RECIPE_SERIALIZERS.register("card_cloning",
+    public static final DeferredHolder<RecipeSerializer<?>, RecipeSerializer<RecipeCardCloning>> CARD_CLONING = RECIPE_SERIALIZERS.register("card_cloning",
             () -> new SimpleCraftingRecipeSerializer<>(RecipeCardCloning::new));
 
     public static void init()
@@ -85,7 +86,7 @@ public class ModRecipes
         public ItemStack getResult(ItemStack input)
         {
             ItemStack output = input.copy();
-            output.getOrCreateTag().putBoolean("isPowered", true);
+            ModCreativeTabs.setPowered(output, true);
             return output;
         }
     }

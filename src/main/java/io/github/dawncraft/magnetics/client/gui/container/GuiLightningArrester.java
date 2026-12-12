@@ -7,18 +7,15 @@ import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.Inventory;
-import net.minecraftforge.api.distmarker.Dist;
-import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * Lightning arrester gui
  *
  * @author QingChenW
  */
-@OnlyIn(Dist.CLIENT)
 public class GuiLightningArrester extends AbstractContainerScreen<ContainerLightningArrester>
 {
-    private static final ResourceLocation LIGHTNING_ARRESTER_GUI_TEXTURES = new ResourceLocation(MagneticsMod.MODID, "textures/gui/lightning_arrester.png");
+    private static final ResourceLocation LIGHTNING_ARRESTER_GUI_TEXTURES = ResourceLocation.fromNamespaceAndPath(MagneticsMod.MODID, "textures/gui/lightning_arrester.png");
 
     public GuiLightningArrester(ContainerLightningArrester container, Inventory playerInv, Component title)
     {
@@ -28,7 +25,6 @@ public class GuiLightningArrester extends AbstractContainerScreen<ContainerLight
     @Override
     public void render(GuiGraphics guiGraphics, int mouseX, int mouseY, float partialTicks)
     {
-        this.renderBackground(guiGraphics);
         super.render(guiGraphics, mouseX, mouseY, partialTicks);
         this.renderTooltip(guiGraphics, mouseX, mouseY);
     }
