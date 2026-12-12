@@ -1,6 +1,6 @@
 {
     "parent": "block/rail_flat",
     "textures": {
-        "rail": "magnetics:blocks/magnet_rail"
+        "rail": "magnetics:block/magnet_rail"
     }
 }

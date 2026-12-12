@@ -1,0 +1,62 @@
+{
+  "itemGroup.magnetics": "Magnetics",
+
+  "item.magnetics.magnet": "Magnet",
+  "item.magnetics.magnet_ingot": "Magnet Ingot",
+  "item.magnetics.magnet_ball": "Magnet Ball",
+  "item.magnetics.magnet_card": "Magnet Card",
+  "item.magnetics.magnet_card.desc.blank": "blank card",
+  "item.magnetics.magnet_card.desc.id": "Card ID: %s",
+  "item.magnetics.magnet_card.desc.name": "Owner: %s",
+  "item.magnetics.magnet_card.desc.text": "Comment: %s",
+  "block.magnetics.magnet_door": "Magnet Door",
+  "block.magnetics.magnet_door.desc": "Owner card ID: %s",
+
+  "item.magnetics.magnet_axe": "Magnet Axe",
+  "item.magnetics.magnet_pickaxe": "Magnet Pickaxe",
+  "item.magnetics.magnet_hammer": "Magnet Hammer",
+  "item.magnetics.magnet_shovel": "Magnet Shovel",
+  "item.magnetics.magnet_hoe": "Magnet Hoe",
+  "item.magnetics.magnet_sword": "Magnet Sword",
+  "item.magnetics.magnet_sword.powered": "Powered Magnet Sword",
+  "item.magnetics.magnet_wand": "Magnet Wand",
+  "item.magnetics.magnet_wand.powered": "Powered Magnet Wand",
+  "item.magnetics.magnet_helmet": "Magnet Helmet",
+  "item.magnetics.magnet_chestplate": "Magnet Chestplate",
+  "item.magnetics.magnet_leggings": "Magnet Leggings",
+  "item.magnetics.magnet_boots": "Magnet Boots",
+  "item.armor.magnetics:magnet.suit_effect": "Add item picking range(%s/4)",
+  "item.suit_effect": "Suit effect:",
+
+  "block.magnetics.magnet_ore": "Magnet Ore",
+  "block.magnetics.magnet_block": "Magnet Block",
+  "block.magnetics.magnet_rail": "Magnet Rail",
+  "block.magnetics.magnet_chest": "Magnet Chest",
+  "block.magnetics.lightning_arrester": "Lightning Arrester",
+  "block.magnetics.pos_terminal": "POS Terminal",
+
+  "entity.magnetics.magnet_ball": "Magnet Ball",
+
+  "effect.magnetics.paralysis": "Paralysis",
+
+  "container.magnetics.magnet_chest": "Magnet Chest",
+  "container.magnetics.lightning_arrester": "Lightning Arrester",
+  "container.magnetics.pos_terminal": "POS Terminal",
+
+  "container.magnetics.lock": "Lock %s!",
+  "container.magnetics.unlock": "Unlock %s!",
+  "container.magnetics.isLocked": "%s is locked!",
+
+  "stat.magnetics.lightning_arrester_interaction": "Lightning Arrester Interaction",
+  "stat.magnetics.pos_terminal_interaction": "POS Terminal Interaction",
+  "stat.magnetics.card_swipe": "Card Swipe Times",
+
+  "subtitles.block.pos_terminal.swipe": "POS Terminal swiped",
+
+  "gui.magnetics.jei.category.lightingStrike": "Lightning Strike",
+
+  "config.magnetics.useSeparateCreativeTab": "Use separate creative tab",
+  "config.magnetics.useSeparateCreativeTab.tooltip": "Whether use separate creative tab or not",
+  "config.magnetics.lightningStrikeEnergy": "Lightning Strike Energy (FE)",
+  "config.magnetics.lightningStrikeEnergy.tooltip": "Amount of Forge Energy charged per lightning strike"
+}

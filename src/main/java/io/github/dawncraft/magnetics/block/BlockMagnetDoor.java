@@ -1,172 +1,124 @@
 package io.github.dawncraft.magnetics.block;
 
-import java.util.Random;
+import javax.annotation.Nullable;
 
 import io.github.dawncraft.magnetics.item.ModItems;
 import io.github.dawncraft.magnetics.tileentity.TileEntityMagnetDoor;
+import net.minecraft.block.AbstractBlock;
 import net.minecraft.block.Block;
-import net.minecraft.block.BlockDoor;
-import net.minecraft.block.ITileEntityProvider;
-import net.minecraft.block.material.MapColor;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.DoorBlock;
+import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiScreen;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.init.Items;
-import net.minecraft.item.Item;
+import net.minecraft.block.material.MaterialColor;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.CompoundNBT;
+import net.minecraft.state.properties.DoubleBlockHalf;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.NonNullList;
+import net.minecraft.util.ActionResultType;
+import net.minecraft.util.Hand;
 import net.minecraft.util.StringUtils;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.math.BlockRayTraceResult;
 import net.minecraft.util.math.RayTraceResult;
-import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraft.world.IBlockAccess;
+import net.minecraft.util.text.TranslationTextComponent;
+import net.minecraft.world.IBlockReader;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ToolType;
 
 /**
  * Magnet door
- * TODO 磁铁活版门
  *
  * @author QingChenW
  */
-public class BlockMagnetDoor extends BlockDoor implements ITileEntityProvider
+public class BlockMagnetDoor extends DoorBlock
 {
     public BlockMagnetDoor()
     {
-        super(Material.IRON);
-        this.hasTileEntity = true;
-        this.setHardness(5.0f);
-        this.setResistance(10.0f);
-        this.setHarvestLevel("pickaxe", 1);
+        super(AbstractBlock.Properties.of(Material.METAL, MaterialColor.METAL)
+                .requiresCorrectToolForDrops()
+                .strength(5.0F, 10.0F)
+                .sound(SoundType.METAL)
+                .harvestTool(ToolType.PICKAXE)
+                .harvestLevel(1)
+                .noOcclusion());
     }
 
     @Override
-    public MapColor getMapColor(IBlockState state, IBlockAccess worldIn, BlockPos pos)
+    public boolean hasTileEntity(BlockState state)
     {
-        return MapColor.IRON;
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER;
+    }
+
+    @Nullable
+    @Override
+    public TileEntity createTileEntity(BlockState state, IBlockReader world)
+    {
+        return state.getValue(HALF) == DoubleBlockHalf.LOWER ? new TileEntityMagnetDoor() : null;
     }
 
     @Override
-    public boolean hasTileEntity(IBlockState state)
+    public void neighborChanged(BlockState state, World world, BlockPos pos, Block neighborBlock, BlockPos fromPos, boolean isMoving)
     {
-        return super.hasTileEntity(state) && state.getValue(HALF) == BlockDoor.EnumDoorHalf.LOWER;
+        // Do not auto-open via redstone so magnet card locking cannot be bypassed
     }
 
     @Override
-    public TileEntity createNewTileEntity(World world, int meta)
+    public ActionResultType use(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit)
     {
-        return new TileEntityMagnetDoor();
-    }
-
-    @Override
-    public Item getItem()
-    {
-        return ModItems.MAGNET_DOOR;
-    }
-
-    @Override
-    public void neighborChanged(IBlockState state, World world, BlockPos pos, Block neighborBlock, BlockPos fromPos)
-    {
-        if (state.getValue(HALF) == BlockDoor.EnumDoorHalf.UPPER)
+        if (hand != Hand.MAIN_HAND)
         {
-            BlockPos pos2 = pos.down();
-            IBlockState state2 = world.getBlockState(pos2);
-
-            if (state2.getBlock() != this)
-            {
-                world.setBlockToAir(pos);
-            }
-            else if (neighborBlock != this)
-            {
-                state2.neighborChanged(world, pos2, neighborBlock, fromPos);
-            }
+            return ActionResultType.PASS;
         }
-        else
+        if (!world.isClientSide)
         {
-            boolean removed = false;
-            BlockPos pos2 = pos.up();
-            IBlockState state2 = world.getBlockState(pos2);
-
-            if (state2.getBlock() != this)
+            BlockPos lowerPos = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+            BlockState lowerState = world.getBlockState(lowerPos);
+            if (lowerState.is(this))
             {
-            	if (!world.isRemote) this.dropBlockAsItem(world, pos, state, 0);
-            	// 这里setBlockState之后tileentity就没了,所以没有采用和mojang一样的写法
-                world.setBlockToAir(pos);
-            }
-
-            if (!world.getBlockState(pos.down()).isSideSolid(world, pos.down(), EnumFacing.UP))
-            {
-                if (!world.isRemote) this.dropBlockAsItem(world, pos, state, 0);
-                world.setBlockToAir(pos);
-                if (state2.getBlock() == this)
+                boolean canUnlock = false;
+                TileEntity tileEntity = world.getBlockEntity(lowerPos);
+                if (tileEntity instanceof TileEntityMagnetDoor)
                 {
-                    world.setBlockToAir(pos2);
-                }
-            }
-        }
-    }
-
-    @Override
-    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ)
-    {
-        if (!world.isRemote && hand == EnumHand.MAIN_HAND)
-        {
-            BlockPos newPos = state.getValue(HALF) == BlockDoor.EnumDoorHalf.UPPER ? pos.down() : pos;
-            IBlockState newState = world.getBlockState(newPos);
-            if (newState.getBlock() == this)
-            {
-                boolean canUnlock = true;
-                boolean isPowered = world.isBlockPowered(newPos) || world.isBlockPowered(newPos.up()) || true; // 尚未实现
-                if (isPowered)
-                {
-                    canUnlock = false;
-                    TileEntity tileentity = world.getTileEntity(newPos);
-                    if (tileentity instanceof TileEntityMagnetDoor)
+                    TileEntityMagnetDoor tileEntityMagnetDoor = (TileEntityMagnetDoor) tileEntity;
+                    if (tileEntityMagnetDoor.isLocked())
                     {
-                        TileEntityMagnetDoor tileentityMagnetDoor = (TileEntityMagnetDoor) tileentity;
-                        if (tileentityMagnetDoor.isLocked())
+                        ItemStack itemStack = player.getItemInHand(hand);
+                        if (itemStack.getItem() == ModItems.MAGNET_CARD.get() && itemStack.hasTag())
                         {
-                            ItemStack itemStack = player.getHeldItem(hand);
-                            if (itemStack.getItem() == ModItems.MAGNET_CARD && itemStack.hasTagCompound())
+                            CompoundNBT nbt = itemStack.getTag();
+                            String uuid = nbt.getString("UUID");
+                            if (!StringUtils.isNullOrEmpty(uuid))
                             {
-                                NBTTagCompound nbt = itemStack.getTagCompound();
-                                String UUID = nbt.getString("UUID");
-                                if (!StringUtils.isNullOrEmpty(UUID))
+                                if (!player.isShiftKeyDown())
                                 {
-                                    if (!player.isSneaking())
-                                    {
-                                        canUnlock = UUID.equals(tileentityMagnetDoor.getUUID());
-                                    }
-                                    else
-                                    {
-                                        tileentityMagnetDoor.resetUUID();
-                                        player.sendStatusMessage(new TextComponentTranslation("container.unlock", new TextComponentTranslation(this.getItem().getTranslationKey() + ".name")), true);
-                                        return true;
-                                    }
+                                    canUnlock = uuid.equals(tileEntityMagnetDoor.getUUID());
+                                }
+                                else if (uuid.equals(tileEntityMagnetDoor.getUUID()))
+                                {
+                                    tileEntityMagnetDoor.resetUUID();
+                                    player.displayClientMessage(new TranslationTextComponent("container.magnetics.unlock", this.getName()), true);
+                                    return ActionResultType.CONSUME;
                                 }
                             }
                         }
-                        else
+                    }
+                    else
+                    {
+                        canUnlock = true;
+                        ItemStack itemStack = player.getItemInHand(hand);
+                        if (itemStack.getItem() == ModItems.MAGNET_CARD.get() && itemStack.hasTag())
                         {
-                            canUnlock = true;
-                            ItemStack itemStack = player.getHeldItem(hand);
-                            if (itemStack.getItem() == ModItems.MAGNET_CARD && itemStack.hasTagCompound())
+                            CompoundNBT nbt = itemStack.getTag();
+                            String uuid = nbt.getString("UUID");
+                            if (!StringUtils.isNullOrEmpty(uuid))
                             {
-                                NBTTagCompound nbt = itemStack.getTagCompound();
-                                String UUID = nbt.getString("UUID");
-                                if (!StringUtils.isNullOrEmpty(UUID))
+                                if (player.isShiftKeyDown())
                                 {
-                                    if (player.isSneaking())
-                                    {
-                                        tileentityMagnetDoor.setUUID(UUID);
-                                        player.sendStatusMessage(new TextComponentTranslation("container.lock", new TextComponentTranslation(this.getItem().getTranslationKey() + ".name")), true);
-                                        return true;
-                                    }
+                                    tileEntityMagnetDoor.setUUID(uuid);
+                                    player.displayClientMessage(new TranslationTextComponent("container.magnetics.lock", this.getName()), true);
+                                    return ActionResultType.CONSUME;
                                 }
                             }
                         }
@@ -174,68 +126,43 @@ public class BlockMagnetDoor extends BlockDoor implements ITileEntityProvider
                 }
                 if (canUnlock)
                 {
-                    state = newState.cycleProperty(OPEN);
-                    world.setBlockState(newPos, state, 10);
-                    world.markBlockRangeForRenderUpdate(newPos, pos);
-                    world.playEvent(null, state.getValue(OPEN).booleanValue() ? this.getOpenSound() : this.getCloseSound(), pos, 0);
-                    return true;
+                    lowerState = lowerState.cycle(OPEN);
+                    world.setBlock(lowerPos, lowerState, 10);
+                    world.levelEvent(null, lowerState.getValue(OPEN) ? 1005 : 1011, lowerPos, 0);
+                    return ActionResultType.CONSUME;
                 }
-                player.sendStatusMessage(new TextComponentTranslation("container.isLocked", new TextComponentTranslation(this.getItem().getTranslationKey() + ".name")), true);
+                player.displayClientMessage(new TranslationTextComponent("container.magnetics.isLocked", this.getName()), true);
+                return ActionResultType.CONSUME;
             }
         }
-        return false;
+        return ActionResultType.SUCCESS;
     }
 
     @Override
-    public void getDrops(NonNullList<ItemStack> drops, IBlockAccess world, BlockPos pos, IBlockState blockState, int fortune)
+    public ItemStack getPickBlock(BlockState state, RayTraceResult target, IBlockReader world, BlockPos pos, PlayerEntity player)
     {
-        Random rand = world instanceof World ? ((World) world).rand : RANDOM;
-
-        Item item = this.getItemDropped(blockState, rand, fortune);
-        if (item != Items.AIR)
+        ItemStack stack = new ItemStack(this);
+        BlockPos lowerPos = state.getValue(HALF) == DoubleBlockHalf.UPPER ? pos.below() : pos;
+        if (player != null && player.abilities.instabuild)
         {
-            ItemStack itemStack = new ItemStack(item);
-            if (blockState.getValue(HALF) == BlockDoor.EnumDoorHalf.UPPER) pos = pos.down();
-            TileEntity tileentity = world.getTileEntity(pos);
-            if (tileentity instanceof TileEntityMagnetDoor)
+            TileEntity tileEntity = world.getBlockEntity(lowerPos);
+            if (tileEntity instanceof TileEntityMagnetDoor)
             {
-                TileEntityMagnetDoor tileentityMagnetDoor = (TileEntityMagnetDoor) tileentity;
-                if (tileentityMagnetDoor.isLocked())
+                TileEntityMagnetDoor door = (TileEntityMagnetDoor) tileEntity;
+                if (door.isLocked())
                 {
-                    NBTTagCompound nbt = new NBTTagCompound();
-                    nbt.setString("UUID", tileentityMagnetDoor.getUUID());
-                    itemStack.setTagCompound(nbt);
+                    stack.getOrCreateTag().putString("UUID", door.getUUID());
                 }
             }
-            drops.add(itemStack);
         }
-    }
-
-    // forge打的中键选取补丁只支持获取在当前指针指着的方块的te,门的上半部分需要自己实现
-    @Override
-    public ItemStack getPickBlock(IBlockState state, RayTraceResult target, World world, BlockPos pos, EntityPlayer player)
-    {
-    	ItemStack stack = this.getItem(world, pos, state);
-    	if (state.getValue(HALF) == BlockDoor.EnumDoorHalf.UPPER)
-    	{
-    		boolean isCreative = player.capabilities.isCreativeMode;
-        	if (isCreative && GuiScreen.isCtrlKeyDown())
-        	{
-                TileEntity tileentity = world.getTileEntity(pos.down());
-                if (tileentity != null)
-                {
-                	Minecraft.getMinecraft().storeTEInStack(stack, tileentity);
-                }
-        	}
-    	}
-    	return stack;
+        return stack;
     }
 
     @Override
-    public boolean eventReceived(IBlockState state, World world, BlockPos pos, int id, int param)
+    public boolean triggerEvent(BlockState state, World world, BlockPos pos, int id, int param)
     {
-        super.eventReceived(state, world, pos, id, param);
-        TileEntity tileentity = world.getTileEntity(pos);
-        return tileentity != null ? tileentity.receiveClientEvent(id, param) : false;
+        super.triggerEvent(state, world, pos, id, param);
+        TileEntity tileEntity = world.getBlockEntity(pos);
+        return tileEntity != null && tileEntity.triggerEvent(id, param);
     }
 }

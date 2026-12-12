@@ -1,11 +1,9 @@
 package io.github.dawncraft.magnetics.tileentity;
 
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.block.BlockState;
+import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.StringUtils;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.World;
 import net.minecraftforge.common.util.Constants;
 
 /**
@@ -15,29 +13,36 @@ import net.minecraftforge.common.util.Constants;
  */
 public class TileEntityMagnetDoor extends TileEntity
 {
-    private String UUID;
+    private String uuid;
 
-    @Override
-    public boolean shouldRefresh(World world, BlockPos blockPos, IBlockState oldState, IBlockState newState)
+    public TileEntityMagnetDoor()
     {
-        return oldState.getBlock() != newState.getBlock();
+        super(ModTileEntities.MAGNET_DOOR.get());
     }
 
     @Override
-    public NBTTagCompound writeToNBT(NBTTagCompound compound)
+    public CompoundNBT save(CompoundNBT compound)
     {
-        super.writeToNBT(compound);
-        if (!StringUtils.isNullOrEmpty(this.UUID))
-            compound.setString("UUID", this.UUID);
+        super.save(compound);
+        if (!StringUtils.isNullOrEmpty(this.uuid))
+        {
+            compound.putString("UUID", this.uuid);
+        }
         return compound;
     }
 
     @Override
-    public void readFromNBT(NBTTagCompound compound)
+    public void load(BlockState state, CompoundNBT compound)
     {
-        super.readFromNBT(compound);
-        if (compound.hasKey("UUID", Constants.NBT.TAG_STRING))
-            this.UUID = compound.getString("UUID");
+        super.load(state, compound);
+        if (compound.contains("UUID", Constants.NBT.TAG_STRING))
+        {
+            this.uuid = compound.getString("UUID");
+        }
+        else
+        {
+            this.uuid = null;
+        }
     }
 
     public boolean isLocked()
@@ -47,12 +52,13 @@ public class TileEntityMagnetDoor extends TileEntity
 
     public String getUUID()
     {
-        return this.UUID;
+        return this.uuid;
     }
 
     public void setUUID(String uuid)
     {
-        this.UUID = uuid;
+        this.uuid = uuid;
+        this.setChanged();
     }
 
     public void resetUUID()

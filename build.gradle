@@ -1,149 +1,133 @@
-buildscript {
-    repositories {
-        // maven { url = 'https://maven.aliyun.com/repository/central' }
-        mavenCentral()
-        // maven { url = 'https://lss233.com/artifactory/minecraft' }
-        maven { url = 'https://maven.minecraftforge.net/' }
-    }
-    dependencies {
-        classpath 'net.minecraftforge.gradle:ForgeGradle:5.1.+'
-    }
-}
-apply plugin: 'net.minecraftforge.gradle'
-// Only edit below this line, the above code adds and enables the necessary things for Forge to be setup.
-apply plugin: 'eclipse'
-apply plugin: 'maven-publish'
-
-version = '1.2.2'
-group = 'io.github.dawncraft'
-archivesBaseName = 'magnetics'
-
-sourceCompatibility = targetCompatibility = '1.8'
-compileJava {
-    sourceCompatibility = targetCompatibility = '1.8'
+plugins {
+    id 'eclipse'
+    id 'idea'
+    id 'maven-publish'
+    id 'net.minecraftforge.gradle' version '[6.0,6.2)'
 }
 
-[compileJava, compileTestJava, javadoc]*.options*.encoding = 'UTF-8'
+version = mod_version
+group = mod_group_id
 
-legacy {
-    fixClasspath = true
-    extractMappings = true
+base {
+    archivesName = mod_id
 }
+
+java.toolchain.languageVersion = JavaLanguageVersion.of(8)
+
+println "Java: ${System.getProperty 'java.version'}, JVM: ${System.getProperty 'java.vm.version'} (${System.getProperty 'java.vendor'}), Arch: ${System.getProperty 'os.arch'}"
 
 minecraft {
-    mappings channel: 'stable', version: '39-1.12'
-    // makeObfSourceJar = false
+    mappings channel: mapping_channel, version: mapping_version
 
-    accessTransformer = file('src/main/resources/META-INF/magnetics_at.cfg')
+    copyIdeResources = true
 
     runs {
-        client {
+        configureEach {
             workingDirectory project.file('run')
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
+
+            property 'forge.logging.markers', 'REGISTRIES'
             property 'forge.logging.console.level', 'debug'
+
             mods {
-                magnetics {
+                "${mod_id}" {
                     source sourceSets.main
                 }
             }
+        }
+
+        client {
         }
 
         server {
-            property 'forge.logging.markers', 'SCAN,REGISTRIES,REGISTRYDUMP'
-            property 'forge.logging.console.level', 'debug'
-            mods {
-                magnetics {
-                    source sourceSets.main
-                }
-            }
+            args '--nogui'
+        }
+
+        data {
+            workingDirectory project.file('run-data')
+
+            args '--mod', mod_id, '--all', '--output', file('src/generated/resources/'), '--existing', file('src/main/resources/')
         }
     }
 }
 
+sourceSets.main.resources { srcDir 'src/generated/resources' }
+
 repositories {
-    /*
     maven {
-        // JEI maven
-        name = 'Progwml6 maven'
-        url = 'https://dvs1.progwml6.com/files/maven/'
+        // Jared's Maven (JEI)
+        name = 'Jareds Maven'
+        url = 'https://maven.blamejared.com/'
     }
-    */
     maven {
-        // location of a maven mirror for JEI files, as a fallback
+        // ModMaven mirror (JEI fallback)
         name = 'ModMaven'
         url = 'https://modmaven.dev/'
     }
-    /*
     maven {
-        // ic2 maven
-        name = 'ic2'
-        url = 'http://maven.ic2.player.to/'
-        content {
-            includeGroup 'net.industrial-craft'
-        }
-    }
-    */
-    // CC: Tweaked maven
-    maven {
+        // CC: Tweaked maven
+        name = 'SquidDev'
         url = 'https://squiddev.cc/maven/'
         content {
             includeGroup 'org.squiddev'
         }
     }
-    // Open Computers maven
-    maven {
-        url = 'http://maven.cil.li/'
-        allowInsecureProtocol = true
-        content {
-            includeGroup 'li.cil.oc'
-        }
-    }
 }
 
 dependencies {
-    minecraft 'net.minecraftforge:forge:1.12.2-14.23.5.2860'
-    // This version not contains Side.BUKKIT which 1.12 FML does not expect
-    implementation ('net.minecraftforge:mergetool:0.2.3.3') { force = true }
-    // jei
-    compileOnly fg.deobf('mezz.jei:jei_1.12.2:4.16.1.+:api')
-//    runtimeOnly fg.deobf('mezz.jei:jei_1.12.2:4.16.1.+')
-    // 工业2
-    compileOnly fg.deobf('net.industrial-craft:industrialcraft-2:2.8.+:api')
-//    runtimeOnly fg.deobf('net.industrial-craft:industrialcraft-2:2.8.+')
-    // 电脑工艺重制版
-    implementation fg.deobf('org.squiddev:cc-tweaked-1.12.2:1.89.+')
-    // 开放式电脑
-    compileOnly fg.deobf('li.cil.oc:OpenComputers:MC1.12.2-1.7.+:api')
-//    runtimeOnly fg.deobf('li.cil.oc:OpenComputers:MC1.12.2-1.7.+')
-    // FIXME dependencies中的AccessTransformer未应用
+    minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
+
+    // JEI (optional compile-time integration)
+    compileOnly fg.deobf("mezz.jei:jei-${minecraft_version}:${jei_version}:api")
+    // runtimeOnly fg.deobf("mezz.jei:jei-${minecraft_version}:${jei_version}")
+
+    // CC: Tweaked (optional compile-time integration)
+    compileOnly fg.deobf("org.squiddev:cc-tweaked-${minecraft_version}:${cct_version}")
 }
 
-jar {
-    manifest {
-        attributes ([
-            "FMLAT": "magnetics_at.cfg",
-            "Specification-Title": "Magnetics",
-            "Specification-Vendor": "Dawncraft",
-            "Specification-Version": "1",
-            "Implementation-Title": project.name,
-            "Implementation-Version": "${version}",
-            "Implementation-Vendor": "Dawncraft",
-            "Implementation-Timestamp": new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
-        ])
+tasks.named('processResources', ProcessResources).configure {
+    var replaceProperties = [
+            minecraft_version: minecraft_version, minecraft_version_range: minecraft_version_range,
+            forge_version: forge_version, forge_version_range: forge_version_range,
+            loader_version_range: loader_version_range,
+            mod_id: mod_id, mod_name: mod_name, mod_license: mod_license, mod_version: mod_version,
+            mod_authors: mod_authors, mod_description: mod_description,
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties + [project: project]
     }
 }
 
-jar.finalizedBy('reobfJar')
+tasks.named('jar', Jar).configure {
+    manifest {
+        attributes([
+                'Specification-Title'     : mod_name,
+                'Specification-Vendor'    : 'Dawncraft',
+                'Specification-Version'   : '1',
+                'Implementation-Title'    : project.name,
+                'Implementation-Version'  : project.jar.archiveVersion,
+                'Implementation-Vendor'   : 'Dawncraft',
+                'Implementation-Timestamp': new Date().format("yyyy-MM-dd'T'HH:mm:ssZ")
+        ])
+    }
+
+    finalizedBy 'reobfJar'
+}
 
 publishing {
     publications {
-        mavenJava(MavenPublication) {
+        register('mavenJava', MavenPublication) {
             artifact jar
         }
     }
     repositories {
         maven {
-            url "file:///${project.projectDir}/mcmodsrepo"
+            url "file://${project.projectDir}/mcmodsrepo"
         }
     }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
 }

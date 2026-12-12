@@ -7,19 +7,18 @@ import io.github.dawncraft.magnetics.api.item.ItemArmorSuit;
 import io.github.dawncraft.magnetics.item.ModItems;
 import io.github.dawncraft.magnetics.tileentity.TileEntityLightningArrester;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.effect.EntityLightningBolt;
-import net.minecraft.entity.item.EntityItem;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.effect.LightningBoltEntity;
+import net.minecraft.entity.item.ItemEntity;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.world.World;
+import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.EntityJoinWorldEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.LogicalSide;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.gameevent.TickEvent.Phase;
-import net.minecraftforge.fml.common.gameevent.TickEvent.PlayerTickEvent;
-import net.minecraftforge.fml.relauncher.Side;
 
 /**
  * Events' listener
@@ -38,32 +37,35 @@ public class EventListener
     public static void onEntityCreated(EntityJoinWorldEvent event)
     {
         Entity entity = event.getEntity();
-        World world = event.getEntity().getEntityWorld();
-        if (entity instanceof EntityLightningBolt)
+        World world = event.getWorld();
+        if (entity instanceof LightningBoltEntity)
         {
-            EntityLightningBolt entityLightningBolt = (EntityLightningBolt) entity;
-            BlockPos pos = entityLightningBolt.getPosition();
+            LightningBoltEntity entityLightningBolt = (LightningBoltEntity) entity;
+            BlockPos pos = entityLightningBolt.blockPosition();
 
-            TileEntityLightningArrester tileentityLightningArrester = null;
-            double distance = 0.0D;
-            for (TileEntity tileentity : world.loadedTileEntityList)
+            TileEntityLightningArrester tileEntityLightningArrester = null;
+            double distance = Double.MAX_VALUE;
+            for (TileEntity tileEntity : world.blockEntityList)
             {
-                if (tileentity instanceof TileEntityLightningArrester)
+                if (tileEntity instanceof TileEntityLightningArrester)
                 {
-                    double query_distance = tileentity.getPos().distanceSq(pos);
-                    if (query_distance < 16384.0D && (query_distance < distance || distance == 0.0D))
+                    double queryDistance = tileEntity.getBlockPos().distSqr(pos);
+                    if (queryDistance < 16384.0D && queryDistance < distance)
                     {
-                        distance = query_distance;
-                        tileentityLightningArrester = (TileEntityLightningArrester) tileentity;
+                        distance = queryDistance;
+                        tileEntityLightningArrester = (TileEntityLightningArrester) tileEntity;
                     }
                 }
             }
 
-            if (tileentityLightningArrester != null)
+            if (tileEntityLightningArrester != null)
             {
-                BlockPos pos2 = tileentityLightningArrester.getPos();
-                entityLightningBolt.setLocationAndAngles(pos2.getX(), pos2.getY(), pos2.getZ(), 0.0F, 0.0F);
-                if (!world.isRemote) tileentityLightningArrester.lightningStrike();
+                BlockPos pos2 = tileEntityLightningArrester.getBlockPos();
+                entityLightningBolt.moveTo(pos2.getX() + 0.5D, pos2.getY(), pos2.getZ() + 0.5D, 0.0F, 0.0F);
+                if (!world.isClientSide)
+                {
+                    tileEntityLightningArrester.lightningStrike();
+                }
             }
         }
     }
@@ -71,25 +73,25 @@ public class EventListener
     /**
      * 目前用于处理磁铁套装增加拾取范围
      *
-     * @param event 实体每刻更新时间
+     * @param event 玩家每刻更新事件
      */
     @SubscribeEvent
-    public static void onPlayerTick(PlayerTickEvent event)
+    public static void onPlayerTick(TickEvent.PlayerTickEvent event)
     {
-        if (event.phase == Phase.END && event.side == Side.SERVER)
+        if (event.phase == TickEvent.Phase.END && event.side == LogicalSide.SERVER)
         {
-            EntityPlayer player = event.player;
+            PlayerEntity player = event.player;
             if (ItemArmorSuit.getArmorCount(player, ModItems.MAGNET_ARMOR) == 4)
             {
                 if (player.getHealth() > 0.0F && !player.isSpectator())
                 {
-                    AxisAlignedBB axisalignedbb = player.getEntityBoundingBox().grow(4.0D, 1.0D, 4.0D);
-                    List<Entity> list = player.world.getEntitiesWithinAABB(EntityItem.class, axisalignedbb);
-                    for (Entity entity : list)
+                    AxisAlignedBB axisAlignedBB = player.getBoundingBox().inflate(4.0D, 1.0D, 4.0D);
+                    List<ItemEntity> list = player.level.getEntitiesOfClass(ItemEntity.class, axisAlignedBB);
+                    for (ItemEntity itemEntity : list)
                     {
-                        if (!entity.isDead)
+                        if (itemEntity.isAlive())
                         {
-                            entity.onCollideWithPlayer(player);
+                            itemEntity.playerTouch(player);
                         }
                     }
                 }

@@ -4,48 +4,42 @@ import java.util.UUID;
 
 import io.github.dawncraft.magnetics.item.ItemMagnetCard;
 import io.github.dawncraft.magnetics.item.ModItems;
-import net.minecraft.inventory.InventoryCrafting;
+import net.minecraft.inventory.CraftingInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.crafting.IRecipe;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.item.crafting.IRecipeSerializer;
+import net.minecraft.item.crafting.SpecialRecipe;
+import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.NonNullList;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.world.World;
-import net.minecraftforge.registries.IForgeRegistryEntry;
 
-public class RecipeCardCloning extends IForgeRegistryEntry.Impl<IRecipe> implements IRecipe
+public class RecipeCardCloning extends SpecialRecipe
 {
-    @Override
-    public boolean isDynamic()
+    public RecipeCardCloning(ResourceLocation id)
     {
-        return true;
+        super(id);
     }
 
     @Override
-    public boolean canFit(int width, int height)
+    public boolean canCraftInDimensions(int width, int height)
     {
-        return width >= 3 && height >= 3;
+        return width * height >= 2;
     }
 
     @Override
-    public ItemStack getRecipeOutput()
-    {
-        return ItemStack.EMPTY;
-    }
-
-    @Override
-    public boolean matches(InventoryCrafting inv, World world)
+    public boolean matches(CraftingInventory inv, World world)
     {
         ItemStack source = ItemStack.EMPTY;
         int targetCount = 0;
 
-        for (int j = 0; j < inv.getSizeInventory(); ++j)
+        for (int j = 0; j < inv.getContainerSize(); ++j)
         {
-            ItemStack stack = inv.getStackInSlot(j);
+            ItemStack stack = inv.getItem(j);
             if (!stack.isEmpty())
             {
-                if (stack.getItem() == ModItems.MAGNET_CARD)
+                if (stack.getItem() == ModItems.MAGNET_CARD.get())
                 {
-                    if (stack.hasTagCompound())
+                    if (stack.hasTag())
                     {
                         if (!source.isEmpty())
                         {
@@ -69,19 +63,19 @@ public class RecipeCardCloning extends IForgeRegistryEntry.Impl<IRecipe> impleme
     }
 
     @Override
-    public ItemStack getCraftingResult(InventoryCrafting inv)
+    public ItemStack assemble(CraftingInventory inv)
     {
         ItemStack source = ItemStack.EMPTY;
         int targetCount = 0;
 
-        for (int j = 0; j < inv.getSizeInventory(); ++j)
+        for (int j = 0; j < inv.getContainerSize(); ++j)
         {
-            ItemStack stack = inv.getStackInSlot(j);
+            ItemStack stack = inv.getItem(j);
             if (!stack.isEmpty())
             {
-                if (stack.getItem() == ModItems.MAGNET_CARD)
+                if (stack.getItem() == ModItems.MAGNET_CARD.get())
                 {
-                    if (stack.hasTagCompound())
+                    if (stack.hasTag())
                     {
                         if (!source.isEmpty())
                         {
@@ -103,10 +97,10 @@ public class RecipeCardCloning extends IForgeRegistryEntry.Impl<IRecipe> impleme
 
         if (!source.isEmpty() && targetCount >= 1)
         {
-            ItemStack target = new ItemStack(ModItems.MAGNET_CARD, targetCount);
-            NBTTagCompound nbt = source.getTagCompound().copy();
-            nbt.setString("UUID", UUID.randomUUID().toString());
-            target.setTagCompound(nbt);
+            ItemStack target = new ItemStack(ModItems.MAGNET_CARD.get(), targetCount);
+            CompoundNBT nbt = source.getTag().copy();
+            nbt.putString("UUID", UUID.randomUUID().toString());
+            target.setTag(nbt);
             return target;
         }
         else
@@ -116,13 +110,13 @@ public class RecipeCardCloning extends IForgeRegistryEntry.Impl<IRecipe> impleme
     }
 
     @Override
-    public NonNullList<ItemStack> getRemainingItems(InventoryCrafting inv)
+    public NonNullList<ItemStack> getRemainingItems(CraftingInventory inv)
     {
-        NonNullList<ItemStack> nonnulllist = NonNullList.<ItemStack>withSize(inv.getSizeInventory(), ItemStack.EMPTY);
+        NonNullList<ItemStack> nonnulllist = NonNullList.withSize(inv.getContainerSize(), ItemStack.EMPTY);
         for (int i = 0; i < nonnulllist.size(); ++i)
         {
-            ItemStack stack = inv.getStackInSlot(i);
-            if (stack.getItem() instanceof ItemMagnetCard && stack.hasTagCompound())
+            ItemStack stack = inv.getItem(i);
+            if (stack.getItem() instanceof ItemMagnetCard && stack.hasTag())
             {
                 ItemStack oldstack = stack.copy();
                 oldstack.setCount(1);
@@ -131,5 +125,11 @@ public class RecipeCardCloning extends IForgeRegistryEntry.Impl<IRecipe> impleme
             }
         }
         return nonnulllist;
+    }
+
+    @Override
+    public IRecipeSerializer<?> getSerializer()
+    {
+        return ModRecipes.CARD_CLONING.get();
     }
 }

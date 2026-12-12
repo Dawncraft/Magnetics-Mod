@@ -1,9 +1,11 @@
 package io.github.dawncraft.magnetics.client.gui.container;
 
-import java.io.IOException;
 import java.util.List;
 
-import org.lwjgl.input.Keyboard;
+import org.lwjgl.glfw.GLFW;
+
+import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.systems.RenderSystem;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.api.item.IItemCard;
@@ -11,175 +13,187 @@ import io.github.dawncraft.magnetics.container.ContainerPosTerminal;
 import io.github.dawncraft.magnetics.network.MessageWriteCard;
 import io.github.dawncraft.magnetics.network.ModNetworkManager;
 import io.github.dawncraft.magnetics.tileentity.TileEntityPosTerminal;
-import net.minecraft.client.gui.GuiButton;
-import net.minecraft.client.gui.GuiTextField;
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.entity.player.InventoryPlayer;
+import net.minecraft.client.gui.screen.inventory.ContainerScreen;
+import net.minecraft.client.gui.widget.TextFieldWidget;
+import net.minecraft.client.gui.widget.button.Button;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * POS terminal gui
  *
  * @author QingChenW
  */
-@SideOnly(Side.CLIENT)
-public class GuiPosTerminal extends GuiContainer
+@OnlyIn(Dist.CLIENT)
+public class GuiPosTerminal extends ContainerScreen<ContainerPosTerminal>
 {
     private static final ResourceLocation POS_TERMINAL_GUI_TEXTURES = new ResourceLocation(MagneticsMod.MODID, "textures/gui/pos_terminal.png");
 
-    private final InventoryPlayer playerInventory;
-    private final TileEntityPosTerminal tileentityPosTerminal;
-
+    private final TileEntityPosTerminal tileEntityPosTerminal;
     private ItemStack lastCard = ItemStack.EMPTY;
 
-    private String info;
-    private GuiTextField keyField;
-    private GuiTextField valueField;
-    private GuiButton readButton;
-    private GuiButton writeButton;
-    private GuiButton linkButton;
+    private String info = "Ready.";
+    private TextFieldWidget keyField;
+    private TextFieldWidget valueField;
+    private Button readButton;
+    private Button writeButton;
+    private Button linkButton;
 
-    public GuiPosTerminal(InventoryPlayer playerInv, TileEntity tileEntity)
+    public GuiPosTerminal(ContainerPosTerminal container, PlayerInventory playerInv, ITextComponent title)
     {
-        super(new ContainerPosTerminal(playerInv, tileEntity));
-        this.playerInventory = playerInv;
-        this.tileentityPosTerminal = (TileEntityPosTerminal) tileEntity;
+        super(container, playerInv, title);
+        this.tileEntityPosTerminal = container.getTileEntityPosTerminal();
     }
 
     @Override
-    public void initGui()
+    protected void init()
     {
-        super.initGui();
-        Keyboard.enableRepeatEvents(true);
+        super.init();
+        this.minecraft.keyboardHandler.setSendRepeatsToGui(true);
         this.info = "Ready.";
-        this.keyField = new GuiTextField(0, this.fontRenderer, 52, 16, 50, 12);
-        this.valueField = new GuiTextField(1, this.fontRenderer, 112, 16, 50, 12);
-        this.buttonList.clear();
-        this.readButton = this.addButton(new GuiButton(2, 52 + this.guiLeft, 32 + this.guiTop, 50, 12, "Read"));
-        this.writeButton = this.addButton(new GuiButton(3, 112 + this.guiLeft, 32 + this.guiTop, 50, 12, "Write"));
-        this.linkButton = this.addButton(new GuiButton(4, 52 + this.guiLeft, 48 + this.guiTop, 100, 20, "Link"));
-        this.readButton.enabled = this.writeButton.enabled = false;
+
+        this.keyField = new TextFieldWidget(this.font, this.leftPos + 52, this.topPos + 16, 50, 12, new StringTextComponent("Key"));
+        this.valueField = new TextFieldWidget(this.font, this.leftPos + 112, this.topPos + 16, 50, 12, new StringTextComponent("Value"));
+        this.keyField.setMaxLength(32);
+        this.valueField.setMaxLength(256);
+        this.keyField.setResponder(text -> {
+            boolean enabled = !text.trim().isEmpty();
+            this.readButton.active = enabled;
+            this.writeButton.active = enabled;
+        });
+        this.addWidget(this.keyField);
+        this.addWidget(this.valueField);
+
+        this.readButton = this.addButton(new Button(this.leftPos + 52, this.topPos + 32, 50, 12, new StringTextComponent("Read"), button -> {
+            String key = this.keyField.getValue();
+            if (key.isEmpty() || this.tileEntityPosTerminal == null) return;
+            this.valueField.setValue(MessageWriteCard.readCard(this.tileEntityPosTerminal, key));
+            this.info = "read";
+        }));
+        this.writeButton = this.addButton(new Button(this.leftPos + 112, this.topPos + 32, 50, 12, new StringTextComponent("Write"), button -> {
+            String key = this.keyField.getValue();
+            String value = this.valueField.getValue();
+            if (key.isEmpty() || this.tileEntityPosTerminal == null) return;
+            try
+            {
+                ModNetworkManager.sendMessageToServer(MessageWriteCard.createWriteMessage(key, value));
+                MessageWriteCard.writeCard(this.tileEntityPosTerminal, key, value);
+                this.info = "write";
+            }
+            catch (IItemCard.WriteException e)
+            {
+                this.info = "Error: " + e.reason;
+            }
+        }));
+        this.linkButton = this.addButton(new Button(this.leftPos + 52, this.topPos + 48, 100, 20, new StringTextComponent("Link"), button -> {
+            if (this.tileEntityPosTerminal == null) return;
+            List<String> list = this.tileEntityPosTerminal.getComputerList();
+            if (!list.isEmpty())
+            {
+                String id = list.get(0);
+                ModNetworkManager.sendMessageToServer(MessageWriteCard.createConnectMessage(id));
+                this.info = "Try to connect to " + id;
+            }
+            else
+            {
+                this.info = "No computer connected!";
+            }
+        }));
+        this.readButton.active = false;
+        this.writeButton.active = false;
     }
 
     @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks)
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTicks)
     {
-        this.drawDefaultBackground();
-        super.drawScreen(mouseX, mouseY, partialTicks);
-        this.renderHoveredToolTip(mouseX, mouseY);
+        this.renderBackground(matrixStack);
+        super.render(matrixStack, mouseX, mouseY, partialTicks);
+        this.keyField.render(matrixStack, mouseX, mouseY, partialTicks);
+        this.valueField.render(matrixStack, mouseX, mouseY, partialTicks);
+        this.renderTooltip(matrixStack, mouseX, mouseY);
     }
 
     @Override
-    protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY)
+    protected void renderLabels(MatrixStack matrixStack, int mouseX, int mouseY)
     {
-        String s = this.tileentityPosTerminal.getDisplayName().getUnformattedText();
-        this.fontRenderer.drawString(s, 52, 6, 0x404040);
-        this.fontRenderer.drawString(this.playerInventory.getDisplayName().getUnformattedText(), 8, this.ySize - 96 + 2, 0x404040);
-        this.fontRenderer.drawString(this.info, 82, 6, 0x404040);
-
-        this.keyField.drawTextBox();
-        this.valueField.drawTextBox();
+        this.font.draw(matrixStack, this.title, 52.0F, 6.0F, 0x404040);
+        this.font.draw(matrixStack, this.inventory.getDisplayName(), 8.0F, (float) (this.imageHeight - 96 + 2), 0x404040);
+        int infoX = Math.max(58, 8 + this.font.width(this.inventory.getDisplayName()) + 6);
+        int maxInfoWidth = Math.max(0, this.imageWidth - 8 - infoX);
+        String clippedInfo = this.font.plainSubstrByWidth(this.info, maxInfoWidth);
+        this.font.draw(matrixStack, clippedInfo, (float) infoX, (float) (this.imageHeight - 96 + 2), 0x404040);
     }
 
     @Override
-    protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY)
+    protected void renderBg(MatrixStack matrixStack, float partialTicks, int mouseX, int mouseY)
     {
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.getTextureManager().bindTexture(POS_TERMINAL_GUI_TEXTURES);
-        int x = (this.width - this.xSize) / 2, y = (this.height - this.ySize) / 2;
-        this.drawTexturedModalRect(x, y, 0, 0, this.xSize, this.ySize);
+        RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+        this.minecraft.getTextureManager().bind(POS_TERMINAL_GUI_TEXTURES);
+        int x = (this.width - this.imageWidth) / 2;
+        int y = (this.height - this.imageHeight) / 2;
+        this.blit(matrixStack, x, y, 0, 0, this.imageWidth, this.imageHeight);
     }
 
     @Override
-    protected void actionPerformed(GuiButton button)
+    public boolean mouseClicked(double mouseX, double mouseY, int button)
     {
-        if (button.enabled)
+        this.keyField.setFocus(false);
+        this.valueField.setFocus(false);
+        return super.mouseClicked(mouseX, mouseY, button);
+    }
+
+    @Override
+    public boolean keyPressed(int keyCode, int scanCode, int modifiers)
+    {
+        if (keyCode == GLFW.GLFW_KEY_ESCAPE)
         {
-            if (button.id == 2)
+            this.minecraft.player.closeContainer();
+            return true;
+        }
+        if (this.keyField.keyPressed(keyCode, scanCode, modifiers) || this.keyField.canConsumeInput())
+        {
+            return true;
+        }
+        if (this.valueField.keyPressed(keyCode, scanCode, modifiers) || this.valueField.canConsumeInput())
+        {
+            return true;
+        }
+        return super.keyPressed(keyCode, scanCode, modifiers);
+    }
+
+    @Override
+    public void tick()
+    {
+        super.tick();
+        if (this.tileEntityPosTerminal != null)
+        {
+            ItemStack currentLast = this.tileEntityPosTerminal.getLastCard();
+            if (!ItemStack.matches(this.lastCard, currentLast))
             {
-                String key = this.keyField.getText();
-                if (key.isEmpty()) return;
-                this.valueField.setText(MessageWriteCard.MessageWriteCardHandler.readCard(this.tileentityPosTerminal, key));
-                this.info = "read";
-            }
-            else if (button.id == 3)
-            {
-                String key = this.keyField.getText();
-                String value = this.valueField.getText();
-                if (key.isEmpty()) return;
-                try
+                this.lastCard = currentLast.copy();
+                if (this.lastCard.getItem() instanceof IItemCard)
                 {
-                    ModNetworkManager.sendMessageToServer(MessageWriteCard.createWriteMessage(key, value));
-                    MessageWriteCard.MessageWriteCardHandler.writeCard(this.tileentityPosTerminal, key, value);
-                    this.info = "write";
-                }
-                catch (IItemCard.WriteException e)
-                {
-                    this.info = "Error: " + e.reason;
-                }
-            }
-            else if (button.id == 4)
-            {
-                List<String> list = this.tileentityPosTerminal.getComputerList();
-                if (!list.isEmpty())
-                {
-                    String id = list.get(0);
-                    ModNetworkManager.sendMessageToServer(MessageWriteCard.createConnectMessage(id));
-                    this.info = "Try to connect to " + id;
-                }
-                else
-                {
-                    this.info = "No computer connected!";
+                    IItemCard itemCard = (IItemCard) this.lastCard.getItem();
+                    String owner = itemCard.getData(this.lastCard, "Owner");
+                    String uuid = itemCard.getData(this.lastCard, "UUID");
+                    String shortUuid = (uuid != null && uuid.length() >= 6) ? uuid.substring(0, 6) : (uuid != null ? uuid : "");
+                    this.info = "Last: " + (owner != null ? owner : "") + "(" + shortUuid + "*)";
                 }
             }
         }
+        this.keyField.tick();
+        this.valueField.tick();
     }
 
     @Override
-    protected void mouseClicked(int mouseX, int mouseY, int mouseButton) throws IOException
+    public void removed()
     {
-        super.mouseClicked(mouseX, mouseY, mouseButton);
-        this.keyField.mouseClicked(mouseX - this.guiLeft, mouseY - this.guiTop, mouseButton);
-        this.valueField.mouseClicked(mouseX - this.guiLeft, mouseY - this.guiTop, mouseButton);
-    }
-
-    @Override
-    protected void keyTyped(char typedChar, int keyCode) throws IOException
-    {
-        boolean handled = this.keyField.textboxKeyTyped(typedChar, keyCode) || this.valueField.textboxKeyTyped(typedChar, keyCode);
-        this.readButton.enabled = this.writeButton.enabled = !this.keyField.getText().trim().isEmpty();
-        if (handled) return;
-        super.keyTyped(typedChar, keyCode);
-    }
-
-    @Override
-    public void updateScreen()
-    {
-        super.updateScreen();
-
-        if (!ItemStack.areItemStacksEqual(this.lastCard, this.tileentityPosTerminal.getLastCard()))
-        {
-            this.lastCard = this.tileentityPosTerminal.getLastCard();
-            if (this.lastCard.getItem() instanceof IItemCard)
-            {
-                IItemCard itemCard = (IItemCard) this.lastCard.getItem();
-                this.info = "Last: " + itemCard.getData(this.lastCard, "Owner") + "(" + itemCard.getData(this.lastCard, "UUID").substring(0, 6) + "*)";
-            }
-        }
-
-        this.keyField.updateCursorCounter();
-        this.valueField.updateCursorCounter();
-    }
-
-    @Override
-    public void onGuiClosed()
-    {
-        super.onGuiClosed();
-        Keyboard.enableRepeatEvents(false);
+        super.removed();
+        this.minecraft.keyboardHandler.setSendRepeatsToGui(false);
     }
 }

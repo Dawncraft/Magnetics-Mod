@@ -6,80 +6,66 @@ import javax.annotation.Nullable;
 
 import io.github.dawncraft.magnetics.block.ModBlocks;
 import io.github.dawncraft.magnetics.tileentity.TileEntityMagnetDoor;
-import net.minecraft.block.Block;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.client.resources.I18n;
+import net.minecraft.block.BlockState;
 import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.item.ItemBlock;
-import net.minecraft.item.ItemDoor;
+import net.minecraft.entity.player.PlayerEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.item.TallBlockItem;
+import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumActionResult;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
 import net.minecraft.util.StringUtils;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.util.text.ITextComponent;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.world.World;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 import net.minecraftforge.common.util.Constants;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
  * Magnet door
  *
  * @author QingChenW
  */
-public class ItemMagnetDoor extends ItemDoor
+public class ItemMagnetDoor extends TallBlockItem
 {
-    public ItemMagnetDoor()
+    public ItemMagnetDoor(Properties properties)
     {
-        super(ModBlocks.MAGNET_DOOR);
+        super(ModBlocks.MAGNET_DOOR.get(), properties);
     }
 
     @Override
-    public EnumActionResult onItemUse(EntityPlayer player, World world, BlockPos pos, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ)
+    protected boolean updateCustomBlockEntityTag(BlockPos pos, World world, @Nullable PlayerEntity player, ItemStack stack, BlockState state)
     {
-        ItemStack stack = player.getHeldItem(hand);
-        NBTTagCompound nbt = stack.hasTagCompound() ? stack.getTagCompound() : null;
-
-        if (super.onItemUse(player, world, pos, hand, facing, hitX, hitY, hitZ) == EnumActionResult.SUCCESS && nbt != null)
+        boolean updated = super.updateCustomBlockEntityTag(pos, world, player, stack, state);
+        if (!world.isClientSide && stack.hasTag())
         {
-            IBlockState blockState = world.getBlockState(pos);
-            Block block = blockState.getBlock();
-            if (block != ModBlocks.MAGNET_DOOR) pos = pos.offset(facing);
-
-            TileEntity tileentity = world.getTileEntity(pos);
-            if (tileentity instanceof TileEntityMagnetDoor)
+            CompoundNBT nbt = stack.getTag();
+            if (nbt.contains("UUID", Constants.NBT.TAG_STRING))
             {
-                TileEntityMagnetDoor tileentityMagnetDoor = (TileEntityMagnetDoor) tileentity;
-                if (nbt.hasKey("UUID", Constants.NBT.TAG_STRING))
+                TileEntity tileEntity = world.getBlockEntity(pos);
+                if (tileEntity instanceof TileEntityMagnetDoor)
                 {
-                    tileentityMagnetDoor.setUUID(nbt.getString("UUID"));
-                }
-                else if (nbt.hasKey("BlockEntityTag", Constants.NBT.TAG_COMPOUND))
-                {
-                    ItemBlock.setTileEntityNBT(world, player, pos, stack);
+                    ((TileEntityMagnetDoor) tileEntity).setUUID(nbt.getString("UUID"));
+                    return true;
                 }
             }
-            return EnumActionResult.SUCCESS;
         }
-        return EnumActionResult.FAIL;
+        return updated;
     }
 
     @Override
-    @SideOnly(Side.CLIENT)
-    public void addInformation(ItemStack stack, @Nullable World world, List<String> tooltip, ITooltipFlag flag)
+    @OnlyIn(Dist.CLIENT)
+    public void appendHoverText(ItemStack stack, @Nullable World world, List<ITextComponent> tooltip, ITooltipFlag flag)
     {
-        if (stack.hasTagCompound())
+        if (stack.hasTag())
         {
-            NBTTagCompound nbt = stack.getTagCompound();
-            String name = nbt.getString("UUID");
-            if (!StringUtils.isNullOrEmpty(name))
+            CompoundNBT nbt = stack.getTag();
+            String uuid = nbt.getString("UUID");
+            if (!StringUtils.isNullOrEmpty(uuid))
             {
-                tooltip.add(TextFormatting.GRAY + I18n.format(this.getTranslationKey() + ".desc", name));
+                tooltip.add(new TranslationTextComponent(this.getDescriptionId() + ".desc", uuid).withStyle(TextFormatting.GRAY));
             }
         }
     }

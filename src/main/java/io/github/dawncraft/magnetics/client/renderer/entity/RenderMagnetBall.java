@@ -1,20 +1,22 @@
 package io.github.dawncraft.magnetics.client.renderer.entity;
 
 import io.github.dawncraft.magnetics.entity.projectile.EntityMagnetBall;
-import io.github.dawncraft.magnetics.item.ModItems;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.entity.RenderManager;
-import net.minecraft.client.renderer.entity.RenderSnowball;
+import net.minecraft.client.renderer.entity.EntityRendererManager;
+import net.minecraft.client.renderer.entity.SpriteRenderer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
- * Magnet ball
+ * Magnet ball renderer
  *
  * @author QingChenW
  */
-public class RenderMagnetBall extends RenderSnowball<EntityMagnetBall>
+@OnlyIn(Dist.CLIENT)
+public class RenderMagnetBall extends SpriteRenderer<EntityMagnetBall>
 {
-    public RenderMagnetBall(RenderManager renderManager)
+    public RenderMagnetBall(EntityRendererManager renderManager)
     {
-        super(renderManager, ModItems.MAGNET_BALL, Minecraft.getMinecraft().getRenderItem());
+        super(renderManager, Minecraft.getInstance().getItemRenderer());
     }
 }

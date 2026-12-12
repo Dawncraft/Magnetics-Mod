@@ -1,48 +1,43 @@
 package io.github.dawncraft.magnetics;
 
-import java.io.File;
-
-import net.minecraftforge.common.config.Config;
-import net.minecraftforge.common.config.ConfigManager;
-import net.minecraftforge.common.config.Configuration;
-import net.minecraftforge.fml.client.event.ConfigChangedEvent.OnConfigChangedEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
+import net.minecraftforge.common.ForgeConfigSpec;
 
 /**
- * Register a configuration manager and some configurations.
+ * Mod configuration using ForgeConfigSpec.
  *
  * @author QingChenW
  */
-@Mod.EventBusSubscriber(modid = MagneticsMod.MODID)
-@Config(modid = MagneticsMod.MODID)
 public class ConfigLoader
 {
-    @Config.Ignore
-    private static Configuration config;
+    public static final ForgeConfigSpec SPEC;
+    public static final ForgeConfigSpec.BooleanValue USE_SEPARATE_CREATIVE_TAB;
+    public static final ForgeConfigSpec.IntValue LIGHTNING_STRIKE_ENERGY;
 
-    @Config.Comment("Whether use separate creative tab for mod items or not.")
-    @Config.LangKey("config." + MagneticsMod.MODID + ".useSeparateCreativeTab")
-    public static boolean useSeparateCreativeTab = true;
-
-    public static void init(File file)
+    static
     {
-        config = new Configuration(file);
-        config.load();
-        MagneticsMod.logger().info("Load configuration successfully.");
+        ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
+
+        builder.push("general");
+        USE_SEPARATE_CREATIVE_TAB = builder
+                .comment("Whether use separate creative tab for mod items or not.")
+                .translation("config." + MagneticsMod.MODID + ".useSeparateCreativeTab")
+                .define("useSeparateCreativeTab", true);
+        LIGHTNING_STRIKE_ENERGY = builder
+                .comment("Amount of Forge Energy (FE) charged into an energy-capable item per lightning strike in a Lightning Arrester.")
+                .translation("config." + MagneticsMod.MODID + ".lightningStrikeEnergy")
+                .defineInRange("lightningStrikeEnergy", 400000, 0, Integer.MAX_VALUE);
+        builder.pop();
+
+        SPEC = builder.build();
     }
 
-    @SubscribeEvent
-    public static void onConfigChanged(OnConfigChangedEvent event)
+    public static boolean useSeparateCreativeTab()
     {
-        if (event.getModID().equals(MagneticsMod.MODID))
-        {
-            ConfigManager.sync(MagneticsMod.MODID, Config.Type.INSTANCE);
-        }
+        return SPEC.isLoaded() ? USE_SEPARATE_CREATIVE_TAB.get() : true;
     }
 
-    public static Configuration config()
+    public static int lightningStrikeEnergy()
     {
-        return config;
+        return SPEC.isLoaded() ? LIGHTNING_STRIKE_ENERGY.get() : 400000;
     }
 }

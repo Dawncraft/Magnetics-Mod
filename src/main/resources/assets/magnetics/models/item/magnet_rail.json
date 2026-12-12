@@ -1,6 +1,6 @@
 {
     "parent": "item/generated",
     "textures": {
-        "layer0": "magnetics:blocks/magnet_rail"
+        "layer0": "magnetics:block/magnet_rail"
     }
 }

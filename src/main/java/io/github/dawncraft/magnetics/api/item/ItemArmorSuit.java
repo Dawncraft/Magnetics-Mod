@@ -2,50 +2,56 @@ package io.github.dawncraft.magnetics.api.item;
 
 import java.util.List;
 
+import javax.annotation.Nullable;
+
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.resources.I18n;
 import net.minecraft.client.util.ITooltipFlag;
-import net.minecraft.entity.player.EntityPlayer;
-import net.minecraft.inventory.EntityEquipmentSlot;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.inventory.EquipmentSlotType;
+import net.minecraft.item.ArmorItem;
+import net.minecraft.item.IArmorMaterial;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemArmor;
 import net.minecraft.item.ItemStack;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.StringTextComponent;
 import net.minecraft.util.text.TextFormatting;
+import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * Armor item suit
  *
  * @author QingChenW
  */
-public class ItemArmorSuit extends ItemArmor
+public class ItemArmorSuit extends ArmorItem
 {
-    public ItemArmorSuit(ArmorMaterial material, int renderIndex, EntityEquipmentSlot equipmentSlot)
+    public ItemArmorSuit(IArmorMaterial material, EquipmentSlotType equipmentSlot, Properties properties)
     {
-        super(material, renderIndex, equipmentSlot);
+        super(material, equipmentSlot, properties);
     }
 
     @Override
-    @SideOnly(Side.CLIENT)
-    public void addInformation(ItemStack stack, World world, List<String> tooltip, ITooltipFlag flag)
+    @OnlyIn(Dist.CLIENT)
+    public void appendHoverText(ItemStack stack, @Nullable World world, List<ITextComponent> tooltip, ITooltipFlag flag)
     {
-        tooltip.add(TextFormatting.GRAY + I18n.format("item.suit_effect"));
-        int count = this.getArmorCount(Minecraft.getMinecraft().player, this.getArmorMaterial());
+        tooltip.add(new TranslationTextComponent("item.suit_effect").withStyle(TextFormatting.GRAY));
+        int count = getArmorCount(Minecraft.getInstance().player, this.getMaterial());
         TextFormatting formatCode = count < 4 ? TextFormatting.DARK_GRAY : TextFormatting.GREEN;
-        tooltip.add(" " + formatCode + I18n.format("item.armor." + this.getArmorMaterial().getName() +".suit_effect", count));
+        tooltip.add(new StringTextComponent(" ").append(
+                new TranslationTextComponent("item.armor." + this.getMaterial().getName() + ".suit_effect", count).withStyle(formatCode)));
     }
 
-    public static int getArmorCount(EntityPlayer player, ItemArmor.ArmorMaterial material)
+    public static int getArmorCount(@Nullable PlayerEntity player, IArmorMaterial material)
     {
         int count = 0;
         if (player != null)
         {
-            for (ItemStack stack : player.getArmorInventoryList())
+            for (ItemStack stack : player.getArmorSlots())
             {
                 Item item = stack.getItem();
-                if (item instanceof ItemArmor && ((ItemArmor) item).getArmorMaterial() == material)
+                if (item instanceof ArmorItem && ((ArmorItem) item).getMaterial() == material)
                 {
                     ++count;
                 }

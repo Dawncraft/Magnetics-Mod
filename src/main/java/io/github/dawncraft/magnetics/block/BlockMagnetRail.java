@@ -1,91 +1,165 @@
 package io.github.dawncraft.magnetics.block;
 
-import com.google.common.base.Predicate;
-
-import net.minecraft.block.BlockRailBase;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.AbstractRailBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
 import net.minecraft.block.SoundType;
-import net.minecraft.block.properties.IProperty;
-import net.minecraft.block.properties.PropertyEnum;
-import net.minecraft.block.state.BlockStateContainer;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.item.EntityMinecart;
+import net.minecraft.block.material.Material;
+import net.minecraft.entity.item.minecart.AbstractMinecartEntity;
+import net.minecraft.state.EnumProperty;
+import net.minecraft.state.Property;
+import net.minecraft.state.StateContainer;
+import net.minecraft.state.properties.BlockStateProperties;
+import net.minecraft.state.properties.RailShape;
+import net.minecraft.util.Mirror;
+import net.minecraft.util.Rotation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.world.IBlockReader;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ToolType;
 
 /**
  * Magnet rail
  *
  * @author QingChenW
  */
-public class BlockMagnetRail extends BlockRailBase
+public class BlockMagnetRail extends AbstractRailBlock
 {
-    public static final PropertyEnum<EnumRailDirection> SHAPE = PropertyEnum.<EnumRailDirection>create("shape", EnumRailDirection.class, new Predicate<EnumRailDirection>()
-    {
-        @Override
-        public boolean apply(EnumRailDirection direction)
-        {
-            return direction != EnumRailDirection.NORTH_EAST && direction != EnumRailDirection.NORTH_WEST && direction != EnumRailDirection.SOUTH_EAST && direction != EnumRailDirection.SOUTH_WEST;
-        }
-    });
+    public static final EnumProperty<RailShape> SHAPE = BlockStateProperties.RAIL_SHAPE_STRAIGHT;
 
     public BlockMagnetRail()
     {
-        super(false);
-        this.setHardness(0.7F);
-        this.setSoundType(SoundType.METAL);
-        this.setHarvestLevel("pickaxe", 0);
-        this.setDefaultState(this.blockState.getBaseState().withProperty(SHAPE, EnumRailDirection.NORTH_SOUTH));
+        super(true, AbstractBlock.Properties.of(Material.DECORATION)
+                .noCollission()
+                .strength(0.7F)
+                .sound(SoundType.METAL)
+                .harvestTool(ToolType.PICKAXE)
+                .harvestLevel(0));
+        this.registerDefaultState(this.stateDefinition.any().setValue(SHAPE, RailShape.NORTH_SOUTH));
     }
 
     @Override
-    public boolean isFlexibleRail(IBlockAccess world, BlockPos pos)
+    public boolean isFlexibleRail(BlockState state, IBlockReader world, BlockPos pos)
     {
         return false;
     }
 
     @Override
-    public float getRailMaxSpeed(World world, EntityMinecart cart, BlockPos pos)
+    public float getRailMaxSpeed(BlockState state, World world, BlockPos pos, AbstractMinecartEntity cart)
     {
-        return 0.6f;
+        return 0.6F;
     }
 
     @Override
-    public IProperty<EnumRailDirection> getShapeProperty()
+    public Property<RailShape> getShapeProperty()
     {
         return SHAPE;
     }
 
     @Override
-    protected BlockStateContainer createBlockState()
+    protected void createBlockStateDefinition(StateContainer.Builder<Block, BlockState> builder)
     {
-        return new BlockStateContainer(this, SHAPE);
+        builder.add(SHAPE);
     }
 
     @Override
-    public IBlockState getStateFromMeta(int meta)
+    public void onMinecartPass(BlockState state, World world, BlockPos pos, AbstractMinecartEntity cart)
     {
-        return this.getDefaultState().withProperty(SHAPE, EnumRailDirection.byMetadata(meta));
+        Vector3d motion = cart.getDeltaMovement();
+        double multiplier = cart.isVehicle() ? 1.25D : 1.66D;
+        cart.setDeltaMovement(motion.x * multiplier, motion.y, motion.z * multiplier);
     }
 
     @Override
-    public int getMetaFromState(IBlockState state)
+    public BlockState rotate(BlockState state, Rotation rot)
     {
-        return state.getValue(SHAPE).getMetadata();
-    }
-
-    @Override
-    public void onMinecartPass(World world, EntityMinecart cart, BlockPos pos)
-    {
-        if (!cart.isBeingRidden())
+        switch (rot)
         {
-            cart.motionX *= 1.66D;
-            cart.motionZ *= 1.66D;
+            case CLOCKWISE_180:
+                switch (state.getValue(SHAPE))
+                {
+                    case ASCENDING_EAST:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_WEST);
+                    case ASCENDING_WEST:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_EAST);
+                    case ASCENDING_NORTH:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_SOUTH);
+                    case ASCENDING_SOUTH:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_NORTH);
+                    default:
+                        return state;
+                }
+            case COUNTERCLOCKWISE_90:
+                switch (state.getValue(SHAPE))
+                {
+                    case NORTH_SOUTH:
+                        return state.setValue(SHAPE, RailShape.EAST_WEST);
+                    case EAST_WEST:
+                        return state.setValue(SHAPE, RailShape.NORTH_SOUTH);
+                    case ASCENDING_EAST:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_NORTH);
+                    case ASCENDING_WEST:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_SOUTH);
+                    case ASCENDING_NORTH:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_WEST);
+                    case ASCENDING_SOUTH:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_EAST);
+                    default:
+                        return state;
+                }
+            case CLOCKWISE_90:
+                switch (state.getValue(SHAPE))
+                {
+                    case NORTH_SOUTH:
+                        return state.setValue(SHAPE, RailShape.EAST_WEST);
+                    case EAST_WEST:
+                        return state.setValue(SHAPE, RailShape.NORTH_SOUTH);
+                    case ASCENDING_EAST:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_SOUTH);
+                    case ASCENDING_WEST:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_NORTH);
+                    case ASCENDING_NORTH:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_EAST);
+                    case ASCENDING_SOUTH:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_WEST);
+                    default:
+                        return state;
+                }
+            default:
+                return state;
         }
-        else
+    }
+
+    @Override
+    public BlockState mirror(BlockState state, Mirror mirrorIn)
+    {
+        RailShape railshape = state.getValue(SHAPE);
+        switch (mirrorIn)
         {
-            cart.motionX *= 1.25D;
-            cart.motionZ *= 1.25D;
+            case LEFT_RIGHT:
+                switch (railshape)
+                {
+                    case ASCENDING_NORTH:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_SOUTH);
+                    case ASCENDING_SOUTH:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_NORTH);
+                    default:
+                        return super.mirror(state, mirrorIn);
+                }
+            case FRONT_BACK:
+                switch (railshape)
+                {
+                    case ASCENDING_EAST:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_WEST);
+                    case ASCENDING_WEST:
+                        return state.setValue(SHAPE, RailShape.ASCENDING_EAST);
+                    default:
+                        return super.mirror(state, mirrorIn);
+                }
+            default:
+                return super.mirror(state, mirrorIn);
         }
     }
 }

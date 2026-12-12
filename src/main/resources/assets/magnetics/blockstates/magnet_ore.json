@@ -1,5 +1,5 @@
 {
     "variants": {
-        "normal": { "model": "magnetics:magnet_ore" }
+        "": { "model": "magnetics:block/magnet_ore" }
     }
 }

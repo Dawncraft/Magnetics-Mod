@@ -1,6 +1,6 @@
 {
     "parent": "item/handheld",
     "textures": {
-        "layer0": "magnetics:items/magnet_sword"
+        "layer0": "magnetics:item/magnet_sword"
     }
 }

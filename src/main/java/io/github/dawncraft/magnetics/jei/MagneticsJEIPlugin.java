@@ -1,73 +1,63 @@
 package io.github.dawncraft.magnetics.jei;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.api.recipe.LightningStrikeRecipeManager;
 import io.github.dawncraft.magnetics.block.ModBlocks;
 import io.github.dawncraft.magnetics.item.ModItems;
 import io.github.dawncraft.magnetics.recipe.LightningStrikeRecipeManagerImpl;
-import mezz.jei.api.IJeiRuntime;
 import mezz.jei.api.IModPlugin;
-import mezz.jei.api.IModRegistry;
-import mezz.jei.api.ISubtypeRegistry;
-import mezz.jei.api.ISubtypeRegistry.ISubtypeInterpreter;
-import mezz.jei.api.JEIPlugin;
-import mezz.jei.api.ingredients.IModIngredientRegistration;
-import mezz.jei.api.recipe.IRecipeCategoryRegistration;
-import mezz.jei.api.recipe.IRecipeWrapper;
-import mezz.jei.api.recipe.IRecipeWrapperFactory;
+import mezz.jei.api.JeiPlugin;
+import mezz.jei.api.ingredients.subtypes.IIngredientSubtypeInterpreter;
+import mezz.jei.api.registration.IRecipeCatalystRegistration;
+import mezz.jei.api.registration.IRecipeCategoryRegistration;
+import mezz.jei.api.registration.IRecipeRegistration;
+import mezz.jei.api.registration.ISubtypeRegistration;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.ResourceLocation;
 
-@JEIPlugin
+@JeiPlugin
 public class MagneticsJEIPlugin implements IModPlugin
 {
+    public static final ResourceLocation PLUGIN_UID = new ResourceLocation(MagneticsMod.MODID, "jei_plugin");
     public static final ResourceLocation RECIPE_GUI = new ResourceLocation(MagneticsMod.MODID, "textures/gui/jei.png");
-    private final static ISubtypeInterpreter NO_SUBTYPE = new ISubtypeInterpreter()
+
+    @Override
+    public ResourceLocation getPluginUid()
     {
-        @Override
-        public String apply(ItemStack itemStack)
+        return PLUGIN_UID;
+    }
+
+    @Override
+    public void registerCategories(IRecipeCategoryRegistration registration)
+    {
+        registration.addRecipeCategories(new LightningStrikeRecipeCategory(registration.getJeiHelpers().getGuiHelper()));
+    }
+
+    @Override
+    public void registerRecipes(IRecipeRegistration registration)
+    {
+        List<LightningStrikeRecipe> recipes = new ArrayList<>();
+        for (LightningStrikeRecipeManager.IRecipe recipe : LightningStrikeRecipeManagerImpl.INSTANCE.getRecipes().values())
         {
-            return NONE;
+            ItemStack input = recipe.getInputDelegate();
+            recipes.add(new LightningStrikeRecipe(input, recipe.getResult(input)));
         }
-    };
-
-    public MagneticsJEIPlugin()
-    {
-        System.out.println("Magnetics Mod JEI integration is enabled.");
+        registration.addRecipes(recipes, LightningStrikeRecipeCategory.UID);
     }
 
     @Override
-    public void register(IModRegistry registry)
+    public void registerRecipeCatalysts(IRecipeCatalystRegistration registration)
     {
-        registry.addRecipeCatalyst(new ItemStack(ModBlocks.LIGHTNING_ARRESTER), LightningStrikeRecipeCategory.LIGHTNING_STRIKE);
-        registry.handleRecipes(LightningStrikeRecipeManager.IRecipe.class, new IRecipeWrapperFactory<LightningStrikeRecipeManager.IRecipe>()
-        {
-            @Override
-            public IRecipeWrapper getRecipeWrapper(LightningStrikeRecipeManager.IRecipe recipe)
-            {
-                ItemStack input = recipe.getInputDelegate();
-                return new LightningStrikeRecipe(input, recipe.getResult(input));
-            }
-        }, LightningStrikeRecipeCategory.LIGHTNING_STRIKE);
-        registry.addRecipes(LightningStrikeRecipeManagerImpl.INSTANCE.getRecipes().values(), LightningStrikeRecipeCategory.LIGHTNING_STRIKE);
+        registration.addRecipeCatalyst(new ItemStack(ModBlocks.LIGHTNING_ARRESTER.get()), LightningStrikeRecipeCategory.UID);
     }
 
     @Override
-    public void registerItemSubtypes(ISubtypeRegistry subtypeRegistry)
+    public void registerItemSubtypes(ISubtypeRegistration registration)
     {
-        subtypeRegistry.registerSubtypeInterpreter(ModItems.MAGNET_SWORD, NO_SUBTYPE);
-        subtypeRegistry.registerSubtypeInterpreter(ModItems.MAGNET_WAND, NO_SUBTYPE);
+        registration.registerSubtypeInterpreter(ModItems.MAGNET_SWORD.get(), (stack, context) -> IIngredientSubtypeInterpreter.NONE);
+        registration.registerSubtypeInterpreter(ModItems.MAGNET_WAND.get(), (stack, context) -> IIngredientSubtypeInterpreter.NONE);
     }
-
-    @Override
-    public void registerCategories(IRecipeCategoryRegistration registry)
-    {
-        registry.addRecipeCategories(new LightningStrikeRecipeCategory(registry.getJeiHelpers().getGuiHelper()));
-    }
-
-    @Override
-    public void registerIngredients(IModIngredientRegistration registry) {}
-
-    @Override
-    public void onRuntimeAvailable(IJeiRuntime jeiRuntime) {}
 }

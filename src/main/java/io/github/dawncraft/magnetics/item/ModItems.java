@@ -1,115 +1,230 @@
 package io.github.dawncraft.magnetics.item;
 
+import java.util.function.Supplier;
+
 import io.github.dawncraft.magnetics.ConfigLoader;
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.api.item.ItemArmorSuit;
-import io.github.dawncraft.magnetics.api.item.ItemModAxe;
 import io.github.dawncraft.magnetics.block.ModBlocks;
-import net.minecraft.block.Block;
-import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.init.SoundEvents;
-import net.minecraft.inventory.EntityEquipmentSlot;
+import io.github.dawncraft.magnetics.client.renderer.tileentity.ModTileEntityItemStackRenderer;
+import net.minecraft.inventory.EquipmentSlotType;
+import net.minecraft.item.AxeItem;
+import net.minecraft.item.BlockItem;
+import net.minecraft.item.HoeItem;
+import net.minecraft.item.IArmorMaterial;
+import net.minecraft.item.IItemTier;
 import net.minecraft.item.Item;
-import net.minecraft.item.ItemArmor;
-import net.minecraft.item.ItemBlock;
-import net.minecraft.item.ItemHoe;
-import net.minecraft.item.ItemPickaxe;
-import net.minecraft.item.ItemSpade;
-import net.minecraft.item.ItemStack;
-import net.minecraftforge.common.util.EnumHelper;
-import net.minecraftforge.event.RegistryEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.registry.GameRegistry.ObjectHolder;
+import net.minecraft.item.ItemGroup;
+import net.minecraft.item.PickaxeItem;
+import net.minecraft.item.ShovelItem;
+import net.minecraft.item.crafting.Ingredient;
+import net.minecraft.util.LazyValue;
+import net.minecraft.util.SoundEvent;
+import net.minecraft.util.SoundEvents;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.fml.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Register mod items.
  *
  * @author QingChenW
  */
-@Mod.EventBusSubscriber(modid = MagneticsMod.MODID)
 public final class ModItems
 {
-    public static final Item.ToolMaterial MAGNET_TOOL = EnumHelper.addToolMaterial("MAGNET", 2, 285, 6.0F, 2.0F, 11);
-    public static final ItemArmor.ArmorMaterial MAGNET_ARMOR = EnumHelper.addArmorMaterial("MAGNET", MagneticsMod.MODID + ":" + "magnet", 17, new int[] { 1, 5, 4, 2 }, 11, SoundEvents.ITEM_ARMOR_EQUIP_IRON, 0.0F);
+    public static final DeferredRegister<Item> ITEMS = DeferredRegister.create(ForgeRegistries.ITEMS, MagneticsMod.MODID);
+
+    public static final IItemTier MAGNET_TOOL = new MagnetItemTier(2, 285, 6.0F, 2.0F, 11, () -> Ingredient.of(ModItems.MAGNET_INGOT.get()));
+    public static final IArmorMaterial MAGNET_ARMOR = new MagnetArmorMaterial(MagneticsMod.MODID + ":magnet", 17, new int[] { 1, 5, 4, 2 }, 11, SoundEvents.ARMOR_EQUIP_IRON, 0.0F, 0.0F, () -> Ingredient.of(ModItems.MAGNET_INGOT.get()));
+
+    // Block items
+    public static final RegistryObject<Item> MAGNET_ORE = ITEMS.register("magnet_ore",
+            () -> new BlockItem(ModBlocks.MAGNET_ORE.get(), props(ItemGroup.TAB_BUILDING_BLOCKS)));
+    public static final RegistryObject<Item> MAGNET_BLOCK = ITEMS.register("magnet_block",
+            () -> new BlockItem(ModBlocks.MAGNET_BLOCK.get(), props(ItemGroup.TAB_BUILDING_BLOCKS)));
+    public static final RegistryObject<Item> MAGNET_CHEST = ITEMS.register("magnet_chest",
+            () -> new BlockItem(ModBlocks.MAGNET_CHEST.get(), props(ItemGroup.TAB_DECORATIONS).setISTER(() -> ModTileEntityItemStackRenderer::new)));
+    public static final RegistryObject<Item> MAGNET_RAIL = ITEMS.register("magnet_rail",
+            () -> new BlockItem(ModBlocks.MAGNET_RAIL.get(), props(ItemGroup.TAB_TRANSPORTATION)));
+    public static final RegistryObject<Item> LIGHTNING_ARRESTER = ITEMS.register("lightning_arrester",
+            () -> new BlockItem(ModBlocks.LIGHTNING_ARRESTER.get(), props(ItemGroup.TAB_DECORATIONS)));
+    public static final RegistryObject<Item> POS_TERMINAL = ITEMS.register("pos_terminal",
+            () -> new BlockItem(ModBlocks.POS_TERMINAL.get(), props(ItemGroup.TAB_REDSTONE)));
 
     // Redstone
-    public static Item MAGNET_DOOR;
-    public static Item MAGNET_CARD;
+    public static final RegistryObject<Item> MAGNET_DOOR = ITEMS.register("magnet_door",
+            () -> new ItemMagnetDoor(props(ItemGroup.TAB_REDSTONE)));
+    public static final RegistryObject<Item> MAGNET_CARD = ITEMS.register("magnet_card",
+            () -> new ItemMagnetCard(props(ItemGroup.TAB_REDSTONE)));
 
     // Materials
-    public static Item MAGNET;
-    public static Item MAGNET_INGOT;
-    public static Item MAGNET_BALL;
+    public static final RegistryObject<Item> MAGNET = ITEMS.register("magnet",
+            () -> new Item(props(ItemGroup.TAB_MATERIALS)));
+    public static final RegistryObject<Item> MAGNET_INGOT = ITEMS.register("magnet_ingot",
+            () -> new Item(props(ItemGroup.TAB_MATERIALS)));
+    public static final RegistryObject<Item> MAGNET_BALL = ITEMS.register("magnet_ball",
+            () -> new ItemMagnetBall(props(ItemGroup.TAB_MISC)));
 
     // Tools
-    public static Item MAGNET_AXE;
-    public static Item MAGNET_PICKAXE;
-    public static Item MAGNET_SHOVEL;
-    public static Item MAGNET_HAMMER;
-    public static Item MAGNET_HOE;
+    public static final RegistryObject<Item> MAGNET_AXE = ITEMS.register("magnet_axe",
+            () -> new AxeItem(MAGNET_TOOL, 5.0F, -3.2F, props(ItemGroup.TAB_TOOLS)));
+    public static final RegistryObject<Item> MAGNET_PICKAXE = ITEMS.register("magnet_pickaxe",
+            () -> new PickaxeItem(MAGNET_TOOL, 1, -2.8F, props(ItemGroup.TAB_TOOLS)));
+    public static final RegistryObject<Item> MAGNET_SHOVEL = ITEMS.register("magnet_shovel",
+            () -> new ShovelItem(MAGNET_TOOL, 1.5F, -3.0F, props(ItemGroup.TAB_TOOLS)));
+    public static final RegistryObject<Item> MAGNET_HOE = ITEMS.register("magnet_hoe",
+            () -> new HoeItem(MAGNET_TOOL, -2, -1.0F, props(ItemGroup.TAB_TOOLS)));
 
-    // Compat
-    public static Item MAGNET_HELMET;
-    public static Item MAGNET_CHESTPLATE;
-    public static Item MAGNET_LEGGINGS;
-    public static Item MAGNET_BOOTS;
-    public static Item MAGNET_SWORD;
-    public static Item MAGNET_WAND;
+    // Combat
+    public static final RegistryObject<Item> MAGNET_SWORD = ITEMS.register("magnet_sword",
+            () -> new ItemMagnetSword(MAGNET_TOOL, 3, -2.4F, props(ItemGroup.TAB_COMBAT)));
+    public static final RegistryObject<Item> MAGNET_WAND = ITEMS.register("magnet_wand",
+            () -> new ItemMagnetWand(MAGNET_TOOL, props(ItemGroup.TAB_COMBAT)));
+    public static final RegistryObject<Item> MAGNET_HELMET = ITEMS.register("magnet_helmet",
+            () -> new ItemArmorSuit(MAGNET_ARMOR, EquipmentSlotType.HEAD, props(ItemGroup.TAB_COMBAT)));
+    public static final RegistryObject<Item> MAGNET_CHESTPLATE = ITEMS.register("magnet_chestplate",
+            () -> new ItemArmorSuit(MAGNET_ARMOR, EquipmentSlotType.CHEST, props(ItemGroup.TAB_COMBAT)));
+    public static final RegistryObject<Item> MAGNET_LEGGINGS = ITEMS.register("magnet_leggings",
+            () -> new ItemArmorSuit(MAGNET_ARMOR, EquipmentSlotType.LEGS, props(ItemGroup.TAB_COMBAT)));
+    public static final RegistryObject<Item> MAGNET_BOOTS = ITEMS.register("magnet_boots",
+            () -> new ItemArmorSuit(MAGNET_ARMOR, EquipmentSlotType.FEET, props(ItemGroup.TAB_COMBAT)));
 
-    // Other mods
-    @ObjectHolder("ic2:re_battery")
-    public static final Item RE_BATTERY = null;
-    @ObjectHolder("ic2:advanced_re_battery")
-    public static final Item ADVANCED_RE_BATTERY = null;
-    @ObjectHolder("ic2:itembatre")
-    public static final Item ITEMBATRE = null;
-
-    @SubscribeEvent
-    public static void registerItems(RegistryEvent.Register<Item> event)
+    private static Item.Properties props(ItemGroup fallbackTab)
     {
-        boolean flag = ConfigLoader.useSeparateCreativeTab;
-
-        MAGNET_TOOL.setRepairItem(new ItemStack(MAGNET_INGOT));
-
-        event.getRegistry().registerAll(
-                createItemForBlock(ModBlocks.MAGNET_ORE),
-                createItemForBlock(ModBlocks.MAGNET_BLOCK),
-                createItemForBlock(ModBlocks.MAGNET_CHEST),
-                createItemForBlock(ModBlocks.MAGNET_RAIL),
-                createItemForBlock(ModBlocks.LIGHTNING_ARRESTER),
-                createItemForBlock(ModBlocks.POS_TERMINAL),
-
-                MAGNET_DOOR = new ItemMagnetDoor().setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.REDSTONE).setTranslationKey("magnetDoor").setRegistryName("magnet_door"),
-
-                MAGNET = new Item().setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.MATERIALS).setTranslationKey("magnet").setRegistryName("magnet"),
-                MAGNET_INGOT = new Item().setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.MATERIALS).setTranslationKey("magnetIngot").setRegistryName("magnet_ingot"),
-                MAGNET_BALL = new ItemMagnetBall().setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.MISC).setTranslationKey("magnetBall").setRegistryName("magnet_ball"),
-
-                MAGNET_CARD = new ItemMagnetCard().setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.REDSTONE).setTranslationKey("magnetCard").setRegistryName("magnet_card"),
-
-                MAGNET_AXE = new ItemModAxe(MAGNET_TOOL, 8.0F, -3.2F).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.TOOLS).setTranslationKey("magnetAxe").setRegistryName("magnet_axe"),
-                MAGNET_PICKAXE = new ItemPickaxe(MAGNET_TOOL).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.TOOLS).setTranslationKey("magnetPickaxe").setRegistryName("magnet_pickaxe"),
-                MAGNET_SHOVEL = new ItemSpade(MAGNET_TOOL).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.TOOLS).setTranslationKey("magnetSpade").setRegistryName("magnet_shovel"),
-                MAGNET_HOE = new ItemHoe(MAGNET_TOOL).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.TOOLS).setTranslationKey("magnetHoe").setRegistryName("magnet_hoe"),
-                // MAGNET_HAMMER = new ItemHammer(MAGNET_TOOL).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.TOOLS).setTranslationKey("magnetHammer").setRegistryName("magnet_hammer"),
-                MAGNET_SWORD = new ItemMagnetSword(MAGNET_TOOL).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.COMBAT).setTranslationKey("magnetSword").setRegistryName("magnet_sword"),
-                MAGNET_WAND = new ItemMagnetWand(MAGNET_TOOL).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.COMBAT).setTranslationKey("magnetWand").setRegistryName("magnet_wand"),
-                MAGNET_HELMET = new ItemArmorSuit(MAGNET_ARMOR, MAGNET_ARMOR.ordinal(), EntityEquipmentSlot.HEAD).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.COMBAT).setTranslationKey("magnetHelmet").setRegistryName("magnet_helmet"),
-                MAGNET_CHESTPLATE = new ItemArmorSuit(MAGNET_ARMOR, MAGNET_ARMOR.ordinal(), EntityEquipmentSlot.CHEST).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.COMBAT).setTranslationKey("magnetChestplate").setRegistryName("magnet_chestplate"),
-                MAGNET_LEGGINGS = new ItemArmorSuit(MAGNET_ARMOR, MAGNET_ARMOR.ordinal(), EntityEquipmentSlot.LEGS).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.COMBAT).setTranslationKey("magnetLeggings").setRegistryName("magnet_leggings"),
-                MAGNET_BOOTS = new ItemArmorSuit(MAGNET_ARMOR, MAGNET_ARMOR.ordinal(), EntityEquipmentSlot.FEET).setCreativeTab(flag ? ModCreativeTabs.MAGNETICS : CreativeTabs.COMBAT).setTranslationKey("magnetBoots").setRegistryName("magnet_boots")
-                );
+        return new Item.Properties().tab(ConfigLoader.useSeparateCreativeTab() ? ModCreativeTabs.MAGNETICS : fallbackTab);
     }
 
-    /**
-     * Create an item for the block
-     *
-     * @param block
-     * @return An item for the block
-     */
-    private static Item createItemForBlock(Block block)
+    private static class MagnetItemTier implements IItemTier
     {
-        return new ItemBlock(block).setRegistryName(block.getRegistryName());
+        private final int level;
+        private final int uses;
+        private final float speed;
+        private final float damage;
+        private final int enchantmentValue;
+        private final LazyValue<Ingredient> repairIngredient;
+
+        public MagnetItemTier(int level, int uses, float speed, float damage, int enchantmentValue, Supplier<Ingredient> repairIngredient)
+        {
+            this.level = level;
+            this.uses = uses;
+            this.speed = speed;
+            this.damage = damage;
+            this.enchantmentValue = enchantmentValue;
+            this.repairIngredient = new LazyValue<>(repairIngredient);
+        }
+
+        @Override
+        public int getUses()
+        {
+            return this.uses;
+        }
+
+        @Override
+        public float getSpeed()
+        {
+            return this.speed;
+        }
+
+        @Override
+        public float getAttackDamageBonus()
+        {
+            return this.damage;
+        }
+
+        @Override
+        public int getLevel()
+        {
+            return this.level;
+        }
+
+        @Override
+        public int getEnchantmentValue()
+        {
+            return this.enchantmentValue;
+        }
+
+        @Override
+        public Ingredient getRepairIngredient()
+        {
+            return this.repairIngredient.get();
+        }
+    }
+
+    private static class MagnetArmorMaterial implements IArmorMaterial
+    {
+        private static final int[] HEALTH_PER_SLOT = new int[] { 13, 15, 16, 11 };
+
+        private final String name;
+        private final int durabilityMultiplier;
+        private final int[] slotProtections;
+        private final int enchantmentValue;
+        private final SoundEvent sound;
+        private final float toughness;
+        private final float knockbackResistance;
+        private final LazyValue<Ingredient> repairIngredient;
+
+        public MagnetArmorMaterial(String name, int durabilityMultiplier, int[] slotProtections, int enchantmentValue,
+                SoundEvent sound, float toughness, float knockbackResistance, Supplier<Ingredient> repairIngredient)
+        {
+            this.name = name;
+            this.durabilityMultiplier = durabilityMultiplier;
+            this.slotProtections = slotProtections;
+            this.enchantmentValue = enchantmentValue;
+            this.sound = sound;
+            this.toughness = toughness;
+            this.knockbackResistance = knockbackResistance;
+            this.repairIngredient = new LazyValue<>(repairIngredient);
+        }
+
+        @Override
+        public int getDurabilityForSlot(EquipmentSlotType slot)
+        {
+            return HEALTH_PER_SLOT[slot.getIndex()] * this.durabilityMultiplier;
+        }
+
+        @Override
+        public int getDefenseForSlot(EquipmentSlotType slot)
+        {
+            return this.slotProtections[slot.getIndex()];
+        }
+
+        @Override
+        public int getEnchantmentValue()
+        {
+            return this.enchantmentValue;
+        }
+
+        @Override
+        public SoundEvent getEquipSound()
+        {
+            return this.sound;
+        }
+
+        @Override
+        public Ingredient getRepairIngredient()
+        {
+            return this.repairIngredient.get();
+        }
+
+        @Override
+        @OnlyIn(Dist.CLIENT)
+        public String getName()
+        {
+            return this.name;
+        }
+
+        @Override
+        public float getToughness()
+        {
+            return this.toughness;
+        }
+
+        @Override
+        public float getKnockbackResistance()
+        {
+            return this.knockbackResistance;
+        }
     }
 }

@@ -1,38 +1,35 @@
 package io.github.dawncraft.magnetics.block;
 
-import dan200.computercraft.api.peripheral.IPeripheral;
-import dan200.computercraft.api.peripheral.IPeripheralProvider;
-import io.github.dawncraft.magnetics.CommonProxy;
-import io.github.dawncraft.magnetics.MagneticsMod;
+import javax.annotation.Nullable;
+
 import io.github.dawncraft.magnetics.api.item.IItemCard;
-import io.github.dawncraft.magnetics.container.ModGuiHandler;
 import io.github.dawncraft.magnetics.stats.ModStats;
 import io.github.dawncraft.magnetics.tileentity.TileEntityPosTerminal;
-import net.minecraft.block.BlockContainer;
-import net.minecraft.block.BlockHorizontal;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.Block;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.HorizontalBlock;
 import net.minecraft.block.SoundType;
 import net.minecraft.block.material.Material;
-import net.minecraft.block.properties.PropertyDirection;
-import net.minecraft.block.state.BlockFaceShape;
-import net.minecraft.block.state.BlockStateContainer;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.player.EntityPlayer;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.ServerPlayerEntity;
 import net.minecraft.inventory.InventoryHelper;
+import net.minecraft.item.BlockItemUseContext;
 import net.minecraft.item.ItemStack;
+import net.minecraft.state.StateContainer;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumBlockRenderType;
-import net.minecraft.util.EnumFacing;
-import net.minecraft.util.EnumHand;
-import net.minecraft.util.Mirror;
-import net.minecraft.util.Rotation;
-import net.minecraft.util.math.AxisAlignedBB;
+import net.minecraft.util.ActionResultType;
+import net.minecraft.util.Direction;
+import net.minecraft.util.Hand;
 import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.IBlockAccess;
+import net.minecraft.util.math.BlockRayTraceResult;
+import net.minecraft.util.math.shapes.ISelectionContext;
+import net.minecraft.util.math.shapes.VoxelShape;
+import net.minecraft.world.IBlockReader;
+import net.minecraft.world.IWorldReader;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.common.Optional;
+import net.minecraftforge.fml.network.NetworkHooks;
 import net.minecraftforge.items.CapabilityItemHandler;
-import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemHandlerHelper;
 
 /**
@@ -40,167 +37,128 @@ import net.minecraftforge.items.ItemHandlerHelper;
  *
  * @author QingChenW
  */
-@Optional.Interface(iface = "dan200.computercraft.api.peripheral.IPeripheralProvider", modid = CommonProxy.CC_MODID)
-public class BlockPosTerminal extends BlockContainer implements IPeripheralProvider
+public class BlockPosTerminal extends HorizontalBlock
 {
-    public static final PropertyDirection FACING = BlockHorizontal.FACING;
-    protected static final AxisAlignedBB AABB_NS = new AxisAlignedBB(0.3125D, 0.0D, 0.125D, 0.6875D, 0.3125D, 0.875D);
-    protected static final AxisAlignedBB AABB_WE = new AxisAlignedBB(0.125D, 0.0D, 0.3125D, 0.875D, 0.3125D, 0.6875D);
+    protected static final VoxelShape SHAPE_NS = Block.box(5.0D, 0.0D, 2.0D, 11.0D, 5.0D, 14.0D);
+    protected static final VoxelShape SHAPE_WE = Block.box(2.0D, 0.0D, 5.0D, 14.0D, 5.0D, 11.0D);
 
-    public BlockPosTerminal(Material material)
+    public BlockPosTerminal()
     {
-        super(material);
-        this.setHardness(0.7f);
-        this.setSoundType(SoundType.METAL);
-        this.setDefaultState(this.blockState.getBaseState().withProperty(FACING, EnumFacing.NORTH));
+        super(AbstractBlock.Properties.of(Material.METAL)
+                .strength(0.7F)
+                .sound(SoundType.METAL)
+                .noOcclusion());
+        this.registerDefaultState(this.stateDefinition.any().setValue(FACING, Direction.NORTH));
     }
 
     @Override
-    public boolean isOpaqueCube(IBlockState state)
+    protected void createBlockStateDefinition(StateContainer.Builder<Block, BlockState> builder)
     {
-        return false;
+        builder.add(FACING);
+    }
+
+    @Nullable
+    @Override
+    public BlockState getStateForPlacement(BlockItemUseContext context)
+    {
+        return this.defaultBlockState().setValue(FACING, context.getHorizontalDirection());
     }
 
     @Override
-    public boolean isFullCube(IBlockState state)
+    public VoxelShape getShape(BlockState state, IBlockReader worldIn, BlockPos pos, ISelectionContext context)
     {
-        return false;
+        Direction facing = state.getValue(FACING);
+        if (facing == Direction.NORTH || facing == Direction.SOUTH)
+        {
+            return SHAPE_NS;
+        }
+        return SHAPE_WE;
     }
 
     @Override
-    public EnumBlockRenderType getRenderType(IBlockState state)
+    public boolean canSurvive(BlockState state, IWorldReader world, BlockPos pos)
     {
-        return EnumBlockRenderType.MODEL;
+        return Block.canSupportCenter(world, pos.below(), Direction.UP);
     }
 
     @Override
-    protected BlockStateContainer createBlockState()
+    public boolean hasTileEntity(BlockState state)
     {
-        return new BlockStateContainer(this, FACING);
+        return true;
     }
 
+    @Nullable
     @Override
-    public IBlockState getStateFromMeta(int meta)
-    {
-        EnumFacing facing = EnumFacing.byHorizontalIndex(meta);
-        return this.getDefaultState().withProperty(FACING, facing);
-    }
-
-    @Override
-    public int getMetaFromState(IBlockState state)
-    {
-        int facing = state.getValue(FACING).getHorizontalIndex();
-        return facing;
-    }
-
-    @Override
-    public IBlockState withRotation(IBlockState state, Rotation rotation)
-    {
-        return state.withProperty(FACING, rotation.rotate(state.getValue(FACING)));
-    }
-
-    @Override
-    public IBlockState withMirror(IBlockState state, Mirror mirror)
-    {
-        return state.withRotation(mirror.toRotation(state.getValue(FACING)));
-    }
-
-    @Override
-    public IBlockState getStateForPlacement(World world, BlockPos pos, EnumFacing facing, float hitX, float hitY, float hitZ, int meta, EntityLivingBase placer, EnumHand hand)
-    {
-        return this.getDefaultState().withProperty(FACING, placer.getHorizontalFacing());
-    }
-
-    @Override
-    public AxisAlignedBB getBoundingBox(IBlockState state, IBlockAccess source, BlockPos pos)
-    {
-        EnumFacing facing = state.getValue(FACING);
-        if (facing == EnumFacing.NORTH || facing == EnumFacing.SOUTH) return AABB_NS;
-        return AABB_WE;
-    }
-
-    @Override
-    public BlockFaceShape getBlockFaceShape(IBlockAccess world, IBlockState state, BlockPos pos, EnumFacing face)
-    {
-        return BlockFaceShape.CENTER_SMALL;
-    }
-
-    @Override
-    public TileEntity createNewTileEntity(World world, int meta)
+    public TileEntity createTileEntity(BlockState state, IBlockReader world)
     {
         return new TileEntityPosTerminal();
     }
 
     @Override
-    public boolean canPlaceBlockAt(World world, BlockPos pos)
-    {
-        IBlockState state = world.getBlockState(pos.down());
-        return (state.isTopSolid() || state.getBlockFaceShape(world, pos.down(), EnumFacing.UP) == BlockFaceShape.SOLID) && super.canPlaceBlockAt(world, pos);
-    }
-
-    @Override
-    public boolean hasComparatorInputOverride(IBlockState state)
+    public boolean hasAnalogOutputSignal(BlockState state)
     {
         return true;
     }
 
     @Override
-    public int getComparatorInputOverride(IBlockState blockState, World world, BlockPos pos)
+    public int getAnalogOutputSignal(BlockState blockState, World world, BlockPos pos)
     {
-        TileEntity tileEntity = world.getTileEntity(pos);
-        IItemHandler itemHandler = tileEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
-        return ItemHandlerHelper.calcRedstoneFromInventory(itemHandler);
+        TileEntity tileEntity = world.getBlockEntity(pos);
+        if (tileEntity != null)
+        {
+            return tileEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null)
+                    .map(ItemHandlerHelper::calcRedstoneFromInventory)
+                    .orElse(0);
+        }
+        return 0;
     }
 
     @Override
-    public boolean onBlockActivated(World world, BlockPos pos, IBlockState state, EntityPlayer player, EnumHand hand, EnumFacing facing, float hitX, float hitY, float hitZ)
+    public ActionResultType use(BlockState state, World world, BlockPos pos, PlayerEntity player, Hand hand, BlockRayTraceResult hit)
     {
-        if (!world.isRemote)
+        if (!world.isClientSide && player instanceof ServerPlayerEntity)
         {
-            TileEntity tileentity = world.getTileEntity(pos);
-            if (tileentity instanceof TileEntityPosTerminal)
+            TileEntity tileEntity = world.getBlockEntity(pos);
+            if (tileEntity instanceof TileEntityPosTerminal)
             {
-                TileEntityPosTerminal tileentityPosTerminal = (TileEntityPosTerminal) tileentity;
-                ItemStack stack = player.getHeldItem(hand);
+                TileEntityPosTerminal tileEntityPosTerminal = (TileEntityPosTerminal) tileEntity;
+                ItemStack stack = player.getItemInHand(hand);
                 if (stack.getItem() instanceof IItemCard)
                 {
-                    tileentityPosTerminal.onCardSwiped(player, stack);
-                    player.addStat(ModStats.CARD_SWIPE);
+                    tileEntityPosTerminal.onCardSwiped(player, stack);
+                    player.awardStat(ModStats.CARD_SWIPE);
                 }
                 else
                 {
-                    player.openGui(MagneticsMod.instance, ModGuiHandler.GUI_POS_TERMINAL, world, pos.getX(), pos.getY(), pos.getZ());
-                    player.addStat(ModStats.POS_TERMINAL_INTERACTION);
+                    NetworkHooks.openGui((ServerPlayerEntity) player, tileEntityPosTerminal, pos);
+                    player.awardStat(ModStats.POS_TERMINAL_INTERACTION);
                 }
             }
         }
-        return true;
+        return ActionResultType.sidedSuccess(world.isClientSide);
     }
 
     @Override
-    public void breakBlock(World world, BlockPos pos, IBlockState state)
+    public void onRemove(BlockState state, World world, BlockPos pos, BlockState newState, boolean isMoving)
     {
-        TileEntity tileEntity = world.getTileEntity(pos);
-        IItemHandler itemHandler = tileEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
-        if (itemHandler != null)
+        if (!state.is(newState.getBlock()))
         {
-            for (int i = 0; i < itemHandler.getSlots(); ++i)
+            TileEntity tileEntity = world.getBlockEntity(pos);
+            if (tileEntity != null)
             {
-                ItemStack itemStack = itemHandler.getStackInSlot(i);
-                if (!itemStack.isEmpty())
-                {
-                    InventoryHelper.spawnItemStack(world, pos.getX(), pos.getY(), pos.getZ(), itemStack);
-                }
+                tileEntity.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null).ifPresent(itemHandler -> {
+                    for (int i = 0; i < itemHandler.getSlots(); ++i)
+                    {
+                        ItemStack itemStack = itemHandler.getStackInSlot(i);
+                        if (!itemStack.isEmpty())
+                        {
+                            InventoryHelper.dropItemStack(world, pos.getX(), pos.getY(), pos.getZ(), itemStack);
+                        }
+                    }
+                    world.updateNeighbourForOutputSignal(pos, this);
+                });
             }
-            world.updateComparatorOutputLevel(pos, this);
+            super.onRemove(state, world, pos, newState, isMoving);
         }
-    }
-
-    @Override
-    @Optional.Method(modid = CommonProxy.CC_MODID)
-    public IPeripheral getPeripheral(World world, BlockPos pos, EnumFacing side)
-    {
-        TileEntity tileentity = world.getTileEntity(pos);
-        return (tileentity instanceof IPeripheral) ? (IPeripheral) tileentity : null;
     }
 }

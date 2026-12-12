@@ -1,6 +1,6 @@
 {
     "parent": "block/cube_all",
     "textures": {
-        "all": "magnetics:blocks/magnet_ore"
+        "all": "magnetics:block/magnet_ore"
     }
 }

@@ -1,78 +1,75 @@
 package io.github.dawncraft.magnetics;
 
+import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import io.github.dawncraft.magnetics.block.ModBlocks;
+import io.github.dawncraft.magnetics.container.ModContainers;
+import io.github.dawncraft.magnetics.entity.ModEntities;
+import io.github.dawncraft.magnetics.item.ModItems;
+import io.github.dawncraft.magnetics.network.ModNetworkManager;
+import io.github.dawncraft.magnetics.potion.ModPotions;
+import io.github.dawncraft.magnetics.recipe.ModRecipes;
+import io.github.dawncraft.magnetics.sound.ModSounds;
+import io.github.dawncraft.magnetics.stats.ModStats;
+import io.github.dawncraft.magnetics.tileentity.ModTileEntities;
+import io.github.dawncraft.magnetics.world.gen.feature.ModWorldGenerators;
+import net.minecraftforge.common.MinecraftForge;
+import net.minecraftforge.eventbus.api.IEventBus;
+import net.minecraftforge.fml.ModLoadingContext;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.Mod.EventHandler;
-import net.minecraftforge.fml.common.Mod.Instance;
-import net.minecraftforge.fml.common.SidedProxy;
-import net.minecraftforge.fml.common.event.FMLFingerprintViolationEvent;
-import net.minecraftforge.fml.common.event.FMLInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLInterModComms.IMCEvent;
-import net.minecraftforge.fml.common.event.FMLPostInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLPreInitializationEvent;
-import net.minecraftforge.fml.common.event.FMLServerStartingEvent;
+import net.minecraftforge.fml.config.ModConfig;
+import net.minecraftforge.fml.event.lifecycle.FMLCommonSetupEvent;
+import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
 /**
  * Magnetics Mod For Minecraft with Forge Mod Loader.
  *
- * @version forge-1.12.2
+ * @version forge-1.16.5
  * @author QingChenW
  **/
-@Mod(modid = MagneticsMod.MODID, name = MagneticsMod.NAME, version = MagneticsMod.VERSION, guiFactory = MagneticsMod.GUI_FACTORY, certificateFingerprint = "")
+@Mod(MagneticsMod.MODID)
 public class MagneticsMod
 {
     public static final String MODID = "magnetics";
     public static final String NAME = "Magnetics Mod";
-    public static final String VERSION = "@version@";
-    public static final String GUI_FACTORY = "io.github.dawncraft.magnetics.client.GuiFactory";
 
-    @Instance(MagneticsMod.MODID)
-    public static MagneticsMod instance;
-    @SidedProxy(clientSide = "io.github.dawncraft.magnetics.client.ClientProxy", serverSide = "io.github.dawncraft.magnetics.CommonProxy")
-    public static CommonProxy proxy;
+    private static final Logger LOGGER = LogManager.getLogger(MODID);
 
-    private static Logger logger;
-
-    @EventHandler
-    public void preInit(FMLPreInitializationEvent event)
+    public MagneticsMod()
     {
-        logger = event.getModLog();
-        proxy.preInit(event);
+        IEventBus modEventBus = FMLJavaModLoadingContext.get().getModEventBus();
+
+        ModLoadingContext.get().registerConfig(ModConfig.Type.COMMON, ConfigLoader.SPEC);
+
+        ModBlocks.BLOCKS.register(modEventBus);
+        ModItems.ITEMS.register(modEventBus);
+        ModTileEntities.TILE_ENTITIES.register(modEventBus);
+        ModContainers.CONTAINERS.register(modEventBus);
+        ModEntities.ENTITIES.register(modEventBus);
+        ModPotions.EFFECTS.register(modEventBus);
+        ModSounds.SOUNDS.register(modEventBus);
+        ModRecipes.RECIPE_SERIALIZERS.register(modEventBus);
+
+        modEventBus.addListener(this::commonSetup);
+
+        MinecraftForge.EVENT_BUS.addListener(ModWorldGenerators::onBiomeLoading);
     }
 
-    @EventHandler
-    public void init(FMLInitializationEvent event)
+    private void commonSetup(final FMLCommonSetupEvent event)
     {
-        proxy.init(event);
-    }
-
-    @EventHandler
-    public void postInit(FMLPostInitializationEvent event)
-    {
-        proxy.postInit(event);
-    }
-
-    @EventHandler
-    public void serverStarting(FMLServerStartingEvent event)
-    {
-        proxy.serverStarting(event);
-    }
-
-    @EventHandler
-    public void interModComms(IMCEvent event)
-    {
-        proxy.interModComms(event);
-    }
-
-    @EventHandler
-    public void fingerprintViolation(FMLFingerprintViolationEvent event)
-    {
-        System.out.println("磁学Mod签名校验尚未实现!");
+        CommonProxy.init();
+        event.enqueueWork(() -> {
+            ModStats.init();
+            ModRecipes.init();
+            ModWorldGenerators.init();
+            ModNetworkManager.init();
+            CommonProxy.registerCompat();
+        });
     }
 
     public static Logger logger()
     {
-        return logger;
+        return LOGGER;
     }
 }

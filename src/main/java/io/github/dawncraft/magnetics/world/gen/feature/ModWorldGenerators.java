@@ -1,19 +1,16 @@
 package io.github.dawncraft.magnetics.world.gen.feature;
 
-import java.util.Random;
-
+import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.block.ModBlocks;
-import net.minecraft.util.math.BlockPos;
-import net.minecraft.world.DimensionType;
-import net.minecraft.world.World;
-import net.minecraft.world.gen.feature.WorldGenMinable;
-import net.minecraft.world.gen.feature.WorldGenerator;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.terraingen.OreGenEvent;
-import net.minecraftforge.event.terraingen.TerrainGen;
-import net.minecraftforge.fml.common.IWorldGenerator;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.registry.GameRegistry;
+import net.minecraft.util.ResourceLocation;
+import net.minecraft.util.registry.Registry;
+import net.minecraft.util.registry.WorldGenRegistries;
+import net.minecraft.world.biome.Biome;
+import net.minecraft.world.gen.GenerationStage;
+import net.minecraft.world.gen.feature.ConfiguredFeature;
+import net.minecraft.world.gen.feature.Feature;
+import net.minecraft.world.gen.feature.OreFeatureConfig;
+import net.minecraftforge.event.world.BiomeLoadingEvent;
 
 /**
  * Register some ore generators.
@@ -22,52 +19,33 @@ import net.minecraftforge.fml.common.registry.GameRegistry;
  */
 public class ModWorldGenerators
 {
-    private static BlockPos lastOrePos;
-
-    public static WorldGenerator magnetOreGenerator = new WorldGenMinable(ModBlocks.MAGNET_ORE.getDefaultState(), 6)
-    {
-        @Override
-        public boolean generate(World world, Random rand, BlockPos position)
-        {
-            if (TerrainGen.generateOre(world, rand, this, position, OreGenEvent.GenerateMinable.EventType.CUSTOM))
-            {
-                if (world.provider.getDimensionType() == DimensionType.OVERWORLD)
-                {
-                    for (int i = 0; i < 8; ++i)
-                    {
-                        BlockPos blockpos = new BlockPos(position.getX() + rand.nextInt(16), 1 + rand.nextInt(62), position.getZ() + rand.nextInt(16));
-                        super.generate(world, rand, blockpos);
-                    }
-                }
-            }
-            return true;
-        }
-    };
+    public static ConfiguredFeature<?, ?> MAGNET_ORE_FEATURE;
 
     public static void init()
     {
-        MinecraftForge.TERRAIN_GEN_BUS.register(ModWorldGenerators.class);
-        MinecraftForge.ORE_GEN_BUS.register(ModWorldGenerators.class);
+        MAGNET_ORE_FEATURE = Registry.register(
+                WorldGenRegistries.CONFIGURED_FEATURE,
+                new ResourceLocation(MagneticsMod.MODID, "magnet_ore"),
+                Feature.ORE.configured(new OreFeatureConfig(
+                        OreFeatureConfig.FillerBlockType.NATURAL_STONE,
+                        ModBlocks.MAGNET_ORE.get().defaultBlockState(),
+                        6))
+                        .range(63)
+                        .squared()
+                        .count(8)
+        );
     }
 
-    @SubscribeEvent
-    public static void onOreGenPost(OreGenEvent.Post event)
+    public static void onBiomeLoading(BiomeLoadingEvent event)
     {
-        if (!event.getPos().equals(lastOrePos))
+        if (MAGNET_ORE_FEATURE == null)
         {
-            lastOrePos = event.getPos();
-            magnetOreGenerator.generate(event.getWorld(), event.getRand(), event.getPos());
+            return;
         }
-    }
-
-    @SubscribeEvent
-    public static void onOreGenGenerateMinable(OreGenEvent.GenerateMinable event)
-    {
-
-    }
-
-    private static void registerGenerator(IWorldGenerator generator, int weight)
-    {
-        GameRegistry.registerWorldGenerator(generator, weight);
+        Biome.Category category = event.getCategory();
+        if (category != Biome.Category.NETHER && category != Biome.Category.THEEND)
+        {
+            event.getGeneration().addFeature(GenerationStage.Decoration.UNDERGROUND_ORES, MAGNET_ORE_FEATURE);
+        }
     }
 }

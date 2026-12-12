@@ -1,0 +1,62 @@
+{
+  "itemGroup.magnetics": "磁学",
+
+  "item.magnetics.magnet": "磁铁",
+  "item.magnetics.magnet_ingot": "磁石锭",
+  "item.magnetics.magnet_ball": "磁珠",
+  "item.magnetics.magnet_card": "磁卡",
+  "item.magnetics.magnet_card.desc.blank": "空白的磁卡",
+  "item.magnetics.magnet_card.desc.id": "卡号: %s",
+  "item.magnetics.magnet_card.desc.name": "持卡人: %s",
+  "item.magnetics.magnet_card.desc.text": "备注: %s",
+  "block.magnetics.magnet_door": "磁铁门",
+  "block.magnetics.magnet_door.desc": "所有者卡号: %s",
+
+  "item.magnetics.magnet_axe": "磁铁斧",
+  "item.magnetics.magnet_pickaxe": "磁铁镐",
+  "item.magnetics.magnet_hammer": "磁铁锤子",
+  "item.magnetics.magnet_shovel": "磁铁锹",
+  "item.magnetics.magnet_hoe": "磁铁锄",
+  "item.magnetics.magnet_sword": "磁铁剑",
+  "item.magnetics.magnet_sword.powered": "磁能脉冲剑",
+  "item.magnetics.magnet_wand": "磁铁法杖",
+  "item.magnetics.magnet_wand.powered": "磁能法杖",
+  "item.magnetics.magnet_helmet": "磁铁头盔",
+  "item.magnetics.magnet_chestplate": "磁铁胸甲",
+  "item.magnetics.magnet_leggings": "磁铁护腿",
+  "item.magnetics.magnet_boots": "磁铁靴子",
+  "item.armor.magnetics:magnet.suit_effect": "拾取物品范围增加(%s/4)",
+  "item.suit_effect": "套装效果:",
+
+  "block.magnetics.magnet_ore": "磁石矿石",
+  "block.magnetics.magnet_block": "磁石块",
+  "block.magnetics.magnet_rail": "磁力铁轨",
+  "block.magnetics.magnet_chest": "磁力箱",
+  "block.magnetics.lightning_arrester": "避雷针",
+  "block.magnetics.pos_terminal": "POS机",
+
+  "entity.magnetics.magnet_ball": "磁珠",
+
+  "effect.magnetics.paralysis": "麻痹",
+
+  "container.magnetics.magnet_chest": "磁力箱",
+  "container.magnetics.lightning_arrester": "避雷针",
+  "container.magnetics.pos_terminal": "POS机",
+
+  "container.magnetics.lock": "已给%s上锁！",
+  "container.magnetics.unlock": "%s已解锁！",
+  "container.magnetics.isLocked": "%s被锁住！",
+
+  "stat.magnetics.lightning_arrester_interaction": "与避雷针互动次数",
+  "stat.magnetics.pos_terminal_interaction": "使用POS机次数",
+  "stat.magnetics.card_swipe": "刷卡次数",
+
+  "subtitles.block.pos_terminal.swipe": "POS机：刷卡",
+
+  "gui.magnetics.jei.category.lightingStrike": "雷击",
+
+  "config.magnetics.useSeparateCreativeTab": "使用单独物品栏",
+  "config.magnetics.useSeparateCreativeTab.tooltip": "磁学Mod的物品是否使用单独的创造模式物品栏",
+  "config.magnetics.lightningStrikeEnergy": "雷击充电量 (FE)",
+  "config.magnetics.lightningStrikeEnergy.tooltip": "避雷针单次雷击向支持 Forge Energy 的物品充入的能量"
+}

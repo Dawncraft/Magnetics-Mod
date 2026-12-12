@@ -1,58 +1,54 @@
 package io.github.dawncraft.magnetics.client.gui.container;
 
+import com.mojang.blaze3d.matrix.MatrixStack;
+import com.mojang.blaze3d.systems.RenderSystem;
+
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.container.ContainerLightningArrester;
-import io.github.dawncraft.magnetics.tileentity.TileEntityLightningArrester;
-import net.minecraft.client.gui.inventory.GuiContainer;
-import net.minecraft.client.renderer.GlStateManager;
-import net.minecraft.entity.player.InventoryPlayer;
-import net.minecraft.tileentity.TileEntity;
+import net.minecraft.client.gui.screen.inventory.ContainerScreen;
+import net.minecraft.entity.player.PlayerInventory;
 import net.minecraft.util.ResourceLocation;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
 
 /**
  * Lightning arrester gui
  *
  * @author QingChenW
  */
-@SideOnly(Side.CLIENT)
-public class GuiLightningArrester extends GuiContainer
+@OnlyIn(Dist.CLIENT)
+public class GuiLightningArrester extends ContainerScreen<ContainerLightningArrester>
 {
     private static final ResourceLocation LIGHTNING_ARRESTER_GUI_TEXTURES = new ResourceLocation(MagneticsMod.MODID, "textures/gui/lightning_arrester.png");
 
-    private final InventoryPlayer playerInventory;
-    private final TileEntityLightningArrester tileentityLightningArrester;
-
-    public GuiLightningArrester(InventoryPlayer playerInv, TileEntity tileEntity)
+    public GuiLightningArrester(ContainerLightningArrester container, PlayerInventory playerInv, ITextComponent title)
     {
-        super(new ContainerLightningArrester(playerInv, tileEntity));
-        this.playerInventory = playerInv;
-        this.tileentityLightningArrester = (TileEntityLightningArrester) tileEntity;
+        super(container, playerInv, title);
     }
 
     @Override
-    public void drawScreen(int mouseX, int mouseY, float partialTicks)
+    public void render(MatrixStack matrixStack, int mouseX, int mouseY, float partialTicks)
     {
-        this.drawDefaultBackground();
-        super.drawScreen(mouseX, mouseY, partialTicks);
-        this.renderHoveredToolTip(mouseX, mouseY);
+        this.renderBackground(matrixStack);
+        super.render(matrixStack, mouseX, mouseY, partialTicks);
+        this.renderTooltip(matrixStack, mouseX, mouseY);
     }
 
     @Override
-    protected void drawGuiContainerForegroundLayer(int mouseX, int mouseY)
+    protected void renderLabels(MatrixStack matrixStack, int mouseX, int mouseY)
     {
-        String s = this.tileentityLightningArrester.getDisplayName().getUnformattedText();
-        this.fontRenderer.drawString(s, this.xSize / 2 - this.fontRenderer.getStringWidth(s) / 2, 6, 0x404040);
-        this.fontRenderer.drawString(this.playerInventory.getDisplayName().getUnformattedText(), 8, this.ySize - 96 + 2, 0x404040);
+        this.font.draw(matrixStack, this.title, (float) (this.imageWidth / 2 - this.font.width(this.title) / 2), 6.0F, 0x404040);
+        this.font.draw(matrixStack, this.inventory.getDisplayName(), 8.0F, (float) (this.imageHeight - 96 + 2), 0x404040);
     }
 
     @Override
-    protected void drawGuiContainerBackgroundLayer(float partialTicks, int mouseX, int mouseY)
+    protected void renderBg(MatrixStack matrixStack, float partialTicks, int mouseX, int mouseY)
     {
-        GlStateManager.color(1.0F, 1.0F, 1.0F, 1.0F);
-        this.mc.getTextureManager().bindTexture(LIGHTNING_ARRESTER_GUI_TEXTURES);
-        int x = (this.width - this.xSize) / 2, y = (this.height - this.ySize) / 2;
-        this.drawTexturedModalRect(x, y, 0, 0, this.xSize, this.ySize);
+        RenderSystem.color4f(1.0F, 1.0F, 1.0F, 1.0F);
+        this.minecraft.getTextureManager().bind(LIGHTNING_ARRESTER_GUI_TEXTURES);
+        int x = (this.width - this.imageWidth) / 2;
+        int y = (this.height - this.imageHeight) / 2;
+        this.blit(matrixStack, x, y, 0, 0, this.imageWidth, this.imageHeight);
     }
 }

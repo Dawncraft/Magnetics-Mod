@@ -2,71 +2,63 @@ package io.github.dawncraft.magnetics.network;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.player.EntityPlayerMP;
+import net.minecraft.entity.player.ServerPlayerEntity;
+import net.minecraft.util.RegistryKey;
+import net.minecraft.util.ResourceLocation;
 import net.minecraft.util.math.BlockPos;
-import net.minecraftforge.fml.common.network.NetworkRegistry;
-import net.minecraftforge.fml.common.network.NetworkRegistry.TargetPoint;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessage;
-import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
-import net.minecraftforge.fml.common.network.simpleimpl.SimpleNetworkWrapper;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraft.world.World;
+import net.minecraftforge.fml.network.NetworkDirection;
+import net.minecraftforge.fml.network.NetworkRegistry;
+import net.minecraftforge.fml.network.PacketDistributor;
+import net.minecraftforge.fml.network.simple.SimpleChannel;
 
 public class ModNetworkManager
 {
-    public static final SimpleNetworkWrapper channel = NetworkRegistry.INSTANCE.newSimpleChannel(MagneticsMod.MODID);
+    private static final String PROTOCOL_VERSION = "1";
+    public static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            new ResourceLocation(MagneticsMod.MODID, "main"),
+            () -> PROTOCOL_VERSION,
+            PROTOCOL_VERSION::equals,
+            PROTOCOL_VERSION::equals
+    );
     private static int nextID = 0;
 
     public static void init()
     {
-        registerMessage(MessageWriteCard.class, MessageWriteCard.MessageWriteCardHandler.class, Side.SERVER);
+        CHANNEL.messageBuilder(MessageWriteCard.class, nextID++, NetworkDirection.PLAY_TO_SERVER)
+                .encoder(MessageWriteCard::encode)
+                .decoder(MessageWriteCard::decode)
+                .consumer(MessageWriteCard::handle)
+                .add();
     }
 
-    private static <REQ extends IMessage, REPLY extends IMessage> void registerMessage(Class<REQ> requestMessage, Class<? extends IMessageHandler<REQ, REPLY>> messageHandler, Side handlerSide)
+    public static void sendMessageToPlayer(Object msg, ServerPlayerEntity player)
     {
-        channel.registerMessage(messageHandler, requestMessage, nextID++, handlerSide);
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), msg);
     }
 
-    // 向某个玩家发包
-    public static void sendMessageToPlayer(IMessage msg, EntityPlayerMP player)
+    public static void sendMessageToAll(Object msg)
     {
-        channel.sendTo(msg, player);
+        CHANNEL.send(PacketDistributor.ALL.noArg(), msg);
     }
 
-    // 向所有人发包
-    public static void sendMessageToAll(IMessage msg)
+    public static void sendMessageAroundPos(Object msg, RegistryKey<World> dim, BlockPos pos)
     {
-        channel.sendToAll(msg);
+        CHANNEL.send(PacketDistributor.NEAR.with(() -> new PacketDistributor.TargetPoint(pos.getX(), pos.getY(), pos.getZ(), 64.0D, dim)), msg);
     }
 
-    // 向某个维度的某个点发包
-    public static void sendMessageAroundPos(IMessage msg, int dim, BlockPos pos)
+    public static void sendMessageToDimension(Object msg, RegistryKey<World> dim)
     {
-        channel.sendToAllAround(msg, new NetworkRegistry.TargetPoint(dim, pos.getX(), pos.getY(), pos.getZ(), 64.0D));
+        CHANNEL.send(PacketDistributor.DIMENSION.with(() -> dim), msg);
     }
 
-    // 向某个维度发包
-    public static void sendMessageToDimension(IMessage msg, int dim)
+    public static void sendMessageToAllTracking(Object msg, Entity entity)
     {
-        channel.sendToDimension(msg, dim);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY.with(() -> entity), msg);
     }
 
-    // 向正在追踪某实体的人发包
-    public static void sendMessageToAllTracking(IMessage msg, Entity entity)
+    public static void sendMessageToServer(Object msg)
     {
-        channel.sendToAllTracking(msg, entity);
-    }
-
-    // 向正在追踪某点的人发包
-    public static void sendMessageToAllTracking(IMessage msg, int dim, BlockPos pos)
-    {
-        channel.sendToAllTracking(msg, new TargetPoint(dim, pos.getX(), pos.getY(), pos.getZ(), 64.0D));
-    }
-
-    // 向服务器发包
-    @SideOnly(Side.CLIENT)
-    public static void sendMessageToServer(IMessage msg)
-    {
-        channel.sendToServer(msg);
+        CHANNEL.sendToServer(msg);
     }
 }

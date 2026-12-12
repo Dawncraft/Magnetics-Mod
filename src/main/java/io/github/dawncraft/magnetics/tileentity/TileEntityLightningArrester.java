@@ -1,19 +1,30 @@
 package io.github.dawncraft.magnetics.tileentity;
 
+import javax.annotation.Nonnull;
+import javax.annotation.Nullable;
+
+import io.github.dawncraft.magnetics.ConfigLoader;
 import io.github.dawncraft.magnetics.api.recipe.LightningStrikeRecipeManager;
-import net.minecraft.block.state.IBlockState;
+import io.github.dawncraft.magnetics.container.ContainerLightningArrester;
+import net.minecraft.block.BlockState;
+import net.minecraft.entity.player.PlayerEntity;
+import net.minecraft.entity.player.PlayerInventory;
+import net.minecraft.inventory.container.Container;
+import net.minecraft.inventory.container.INamedContainerProvider;
 import net.minecraft.item.ItemStack;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.tileentity.TileEntity;
-import net.minecraft.util.EnumFacing;
+import net.minecraft.util.Direction;
+import net.minecraft.util.INameable;
 import net.minecraft.util.math.BlockPos;
 import net.minecraft.util.text.ITextComponent;
-import net.minecraft.util.text.TextComponentString;
-import net.minecraft.util.text.TextComponentTranslation;
-import net.minecraft.world.IWorldNameable;
-import net.minecraft.world.World;
+import net.minecraft.util.text.TranslationTextComponent;
 import net.minecraftforge.common.capabilities.Capability;
+import net.minecraftforge.common.util.Constants;
+import net.minecraftforge.common.util.LazyOptional;
+import net.minecraftforge.energy.CapabilityEnergy;
 import net.minecraftforge.items.CapabilityItemHandler;
+import net.minecraftforge.items.IItemHandler;
 import net.minecraftforge.items.ItemStackHandler;
 
 /**
@@ -21,15 +32,21 @@ import net.minecraftforge.items.ItemStackHandler;
  *
  * @author QingChenW
  */
-public class TileEntityLightningArrester extends TileEntity implements IWorldNameable
+public class TileEntityLightningArrester extends TileEntity implements INamedContainerProvider, INameable
 {
-    private String customName;
-    private final ItemStackHandler inventory = new ItemStackHandler()
+    private ITextComponent customName;
+    private final ItemStackHandler inventory = new ItemStackHandler(1)
     {
         @Override
-        public boolean isItemValid(int slot, ItemStack stack)
+        public boolean isItemValid(int slot, @Nonnull ItemStack stack)
         {
-            return LightningStrikeRecipeManager.getInstance().hasRecipe(stack.getItem());
+            if (LightningStrikeRecipeManager.getInstance().hasRecipe(stack.getItem()))
+            {
+                return true;
+            }
+            return stack.getCapability(CapabilityEnergy.ENERGY)
+                    .map(storage -> storage.canReceive() && storage.getMaxEnergyStored() > 0)
+                    .orElse(false);
         }
 
         @Override
@@ -37,74 +54,165 @@ public class TileEntityLightningArrester extends TileEntity implements IWorldNam
         {
             return 1;
         }
-    };
 
-    @Override
-    public boolean shouldRefresh(World world, BlockPos blockPos, IBlockState oldState, IBlockState newState)
+        @Override
+        protected void onContentsChanged(int slot)
+        {
+            TileEntityLightningArrester.this.setChanged();
+        }
+    };
+    private final LazyOptional<IItemHandler> inventoryCap = LazyOptional.of(() -> this.inventory);
+
+    public TileEntityLightningArrester()
     {
-        return oldState.getBlock() != newState.getBlock();
+        super(ModTileEntities.LIGHTNING_ARRESTER.get());
     }
 
     public void lightningStrike()
     {
         ItemStack stack = this.inventory.getStackInSlot(0);
-        this.inventory.setStackInSlot(0, LightningStrikeRecipeManager.getInstance().getResult(stack));
+        if (!stack.isEmpty() && LightningStrikeRecipeManager.getInstance().hasRecipe(stack.getItem()))
+        {
+            this.inventory.setStackInSlot(0, LightningStrikeRecipeManager.getInstance().getResult(stack));
+            this.setChanged();
+            return;
+        }
+
+        int strikeEnergy = ConfigLoader.lightningStrikeEnergy();
+        if (strikeEnergy <= 0)
+        {
+            return;
+        }
+
+        int[] remaining = new int[] { strikeEnergy };
+
+        // 1. Charge Forge Energy capable item inside the slot first
+        if (!stack.isEmpty())
+        {
+            stack.getCapability(CapabilityEnergy.ENERGY).ifPresent(storage -> {
+                if (storage.canReceive())
+                {
+                    int before = remaining[0];
+                    for (int i = 0; i < 1000 && remaining[0] > 0; ++i)
+                    {
+                        int received = storage.receiveEnergy(remaining[0], false);
+                        if (received <= 0)
+                        {
+                            break;
+                        }
+                        remaining[0] -= received;
+                    }
+                    if (remaining[0] < before)
+                    {
+                        this.inventory.setStackInSlot(0, stack);
+                        this.setChanged();
+                    }
+                }
+            });
+        }
+
+        // 2. Push any remaining Forge Energy into adjacent FE receivers (starting downward)
+        if (remaining[0] > 0 && this.level != null)
+        {
+            for (Direction dir : Direction.values())
+            {
+                if (remaining[0] <= 0)
+                {
+                    break;
+                }
+                BlockPos neighborPos = this.worldPosition.relative(dir);
+                TileEntity neighbor = this.level.getBlockEntity(neighborPos);
+                if (neighbor != null)
+                {
+                    neighbor.getCapability(CapabilityEnergy.ENERGY, dir.getOpposite()).ifPresent(storage -> {
+                        if (storage.canReceive())
+                        {
+                            for (int i = 0; i < 1000 && remaining[0] > 0; ++i)
+                            {
+                                int received = storage.receiveEnergy(remaining[0], false);
+                                if (received <= 0)
+                                {
+                                    break;
+                                }
+                                remaining[0] -= received;
+                            }
+                        }
+                    });
+                }
+            }
+        }
     }
 
-    @Override
-    public boolean hasCustomName()
-    {
-        return this.customName != null && !this.customName.isEmpty();
-    }
-
-    public void setCustomName(String name)
+    public void setCustomName(ITextComponent name)
     {
         this.customName = name;
+        this.setChanged();
     }
 
     @Override
-    public String getName()
+    public ITextComponent getName()
     {
-        return this.hasCustomName() ? this.customName : "container.lightningArrester";
+        return this.customName != null ? this.customName : new TranslationTextComponent("container.magnetics.lightning_arrester");
     }
 
     @Override
     public ITextComponent getDisplayName()
     {
-        return this.hasCustomName() ? new TextComponentString(this.getName()) : new TextComponentTranslation(this.getName());
+        return this.getName();
     }
 
+    @Nullable
     @Override
-    public boolean hasCapability(Capability<?> capability, EnumFacing facing)
+    public ITextComponent getCustomName()
     {
-        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
-        {
-            return facing != EnumFacing.DOWN;
-        }
-        return super.hasCapability(capability, facing);
+        return this.customName;
     }
 
+    @Nullable
     @Override
-    public <T> T getCapability(Capability<T> capability, EnumFacing facing)
+    public Container createMenu(int windowId, PlayerInventory playerInventory, PlayerEntity player)
     {
-        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY)
+        return new ContainerLightningArrester(windowId, playerInventory, this);
+    }
+
+    @Nonnull
+    @Override
+    public <T> LazyOptional<T> getCapability(@Nonnull Capability<T> capability, @Nullable Direction facing)
+    {
+        if (capability == CapabilityItemHandler.ITEM_HANDLER_CAPABILITY && facing != Direction.DOWN)
         {
-            return CapabilityItemHandler.ITEM_HANDLER_CAPABILITY.cast(this.inventory);
+            return this.inventoryCap.cast();
         }
         return super.getCapability(capability, facing);
     }
 
     @Override
-    public void readFromNBT(NBTTagCompound tag)
+    protected void invalidateCaps()
     {
-        super.readFromNBT(tag);
-        this.inventory.deserializeNBT(tag.getCompoundTag("Inventory"));
+        super.invalidateCaps();
+        this.inventoryCap.invalidate();
     }
 
     @Override
-    public NBTTagCompound writeToNBT(NBTTagCompound tag)
+    public void load(BlockState state, CompoundNBT tag)
     {
-        tag.setTag("Inventory", this.inventory.serializeNBT());
-        return super.writeToNBT(tag);
+        super.load(state, tag);
+        if (tag.contains("CustomName", Constants.NBT.TAG_STRING))
+        {
+            this.customName = ITextComponent.Serializer.fromJson(tag.getString("CustomName"));
+        }
+        this.inventory.deserializeNBT(tag.getCompound("Inventory"));
+    }
+
+    @Override
+    public CompoundNBT save(CompoundNBT tag)
+    {
+        super.save(tag);
+        if (this.customName != null)
+        {
+            tag.putString("CustomName", ITextComponent.Serializer.toJson(this.customName));
+        }
+        tag.put("Inventory", this.inventory.serializeNBT());
+        return tag;
     }
 }

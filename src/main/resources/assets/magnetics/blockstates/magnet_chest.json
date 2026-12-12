@@ -1,5 +1,5 @@
 {
     "variants": {
-        "normal": { "model": "magnetics:magnet_chest" }
+        "": { "model": "magnetics:block/magnet_chest" }
     }
 }

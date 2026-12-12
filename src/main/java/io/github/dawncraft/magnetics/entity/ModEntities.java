@@ -2,31 +2,26 @@ package io.github.dawncraft.magnetics.entity;
 
 import io.github.dawncraft.magnetics.MagneticsMod;
 import io.github.dawncraft.magnetics.entity.projectile.EntityMagnetBall;
-
-import net.minecraft.entity.Entity;
-import net.minecraft.entity.EnumCreatureType;
-import net.minecraft.init.Biomes;
-import net.minecraftforge.event.RegistryEvent;
-import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.common.eventhandler.SubscribeEvent;
-import net.minecraftforge.fml.common.registry.EntityEntry;
-import net.minecraftforge.fml.common.registry.EntityEntryBuilder;
-import net.minecraftforge.fml.common.registry.ForgeRegistries;
+import net.minecraft.entity.EntityClassification;
+import net.minecraft.entity.EntityType;
+import net.minecraft.util.ResourceLocation;
+import net.minecraftforge.fml.RegistryObject;
+import net.minecraftforge.registries.DeferredRegister;
+import net.minecraftforge.registries.ForgeRegistries;
 
 /**
  * Register some entities.
  *
  * @author QingChenW
  */
-@Mod.EventBusSubscriber(modid = MagneticsMod.MODID)
 public class ModEntities
 {
-    private static int nextID = 0;
+    public static final DeferredRegister<EntityType<?>> ENTITIES = DeferredRegister.create(ForgeRegistries.ENTITIES, MagneticsMod.MODID);
 
-    @SubscribeEvent
-    public static void registerEntities(RegistryEvent.Register<EntityEntry> event)
-    {
-    	event.getRegistry().registerAll(EntityEntryBuilder.create().entity(EntityMagnetBall.class).tracker(64, 10, true).name("MagnetBall").id("magnet_ball", nextID++).build());
-
-    }
+    public static final RegistryObject<EntityType<EntityMagnetBall>> MAGNET_BALL = ENTITIES.register("magnet_ball",
+            () -> EntityType.Builder.<EntityMagnetBall>of(EntityMagnetBall::new, EntityClassification.MISC)
+                    .sized(0.25F, 0.25F)
+                    .clientTrackingRange(4)
+                    .updateInterval(10)
+                    .build(new ResourceLocation(MagneticsMod.MODID, "magnet_ball").toString()));
 }

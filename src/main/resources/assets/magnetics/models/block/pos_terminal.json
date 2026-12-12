@@ -2,9 +2,9 @@
 	"credit": "Made with Blockbench",
 	"parent": "block/block",
 	"textures": {
-		"0": "minecraft:blocks/iron_block",
-		"1": "magnetics:blocks/pos_terminal",
-		"particle": "minecraft:blocks/iron_block"
+		"0": "minecraft:block/iron_block",
+		"1": "magnetics:block/pos_terminal",
+		"particle": "minecraft:block/iron_block"
 	},
 	"elements": [
 		{

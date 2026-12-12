@@ -1,6 +1,6 @@
 {
     "parent": "item/generated",
     "textures": {
-        "layer0": "magnetics:items/magnet_door"
+        "layer0": "magnetics:item/magnet_door"
     }
 }

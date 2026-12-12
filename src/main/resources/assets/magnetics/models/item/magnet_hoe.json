@@ -1,6 +1,6 @@
 {
     "parent": "item/handheld",
     "textures": {
-        "layer0": "magnetics:items/magnet_hoe"
+        "layer0": "magnetics:item/magnet_hoe"
     }
 }

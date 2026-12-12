@@ -1,11 +1,8 @@
 package io.github.dawncraft.magnetics.jei;
 
-import mezz.jei.api.ingredients.IIngredients;
-import mezz.jei.api.ingredients.VanillaTypes;
-import mezz.jei.api.recipe.IRecipeWrapper;
 import net.minecraft.item.ItemStack;
 
-public class LightningStrikeRecipe implements IRecipeWrapper
+public class LightningStrikeRecipe
 {
     private final ItemStack input;
     private final ItemStack output;
@@ -16,10 +13,13 @@ public class LightningStrikeRecipe implements IRecipeWrapper
         this.output = output;
     }
 
-    @Override
-    public void getIngredients(IIngredients ingredients)
+    public ItemStack getInput()
     {
-        ingredients.setInput(VanillaTypes.ITEM, this.input);
-        ingredients.setOutput(VanillaTypes.ITEM, this.output);
+        return this.input;
+    }
+
+    public ItemStack getOutput()
+    {
+        return this.output;
     }
 }

@@ -1,27 +1,22 @@
 package io.github.dawncraft.magnetics.item;
 
-import io.github.dawncraft.magnetics.ConfigLoader;
-import net.minecraft.creativetab.CreativeTabs;
+import io.github.dawncraft.magnetics.MagneticsMod;
+import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
 
 /**
  * Mod's creative tabs
- * 
+ *
  * @author QingChenW
  */
 public class ModCreativeTabs
 {
-    public static final CreativeTabs MAGNETICS;
-
-    static
+    public static final ItemGroup MAGNETICS = new ItemGroup(MagneticsMod.MODID)
     {
-        MAGNETICS = ConfigLoader.useSeparateCreativeTab ? new CreativeTabs("Magnetics")
+        @Override
+        public ItemStack makeIcon()
         {
-            @Override
-            public ItemStack createIcon()
-            {
-                return new ItemStack(ModItems.MAGNET);
-            }
-        } : null;
-    }
+            return new ItemStack(ModItems.MAGNET.get());
+        }
+    };
 }

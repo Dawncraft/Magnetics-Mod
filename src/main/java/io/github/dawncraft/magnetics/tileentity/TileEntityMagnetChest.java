@@ -2,27 +2,33 @@ package io.github.dawncraft.magnetics.tileentity;
 
 import java.util.List;
 
-import io.github.dawncraft.magnetics.MagneticsMod;
-import net.minecraft.block.state.IBlockState;
-import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.item.ItemStack;
-import net.minecraft.tileentity.TileEntityChest;
-import net.minecraft.util.math.BlockPos;
+import net.minecraft.tileentity.ChestTileEntity;
+import net.minecraft.util.math.AxisAlignedBB;
 import net.minecraft.util.math.MathHelper;
-import net.minecraft.world.World;
+import net.minecraft.util.math.vector.Vector3d;
+import net.minecraft.util.text.ITextComponent;
+import net.minecraft.util.text.TranslationTextComponent;
 
 /**
  * Magnet chest's tile entity
  *
  * @author QingChenW
  **/
-public class TileEntityMagnetChest extends TileEntityChest
+public class TileEntityMagnetChest extends ChestTileEntity
 {
-    public TileEntityMagnetChest() {}
-
-    public boolean insertStackFromEntity(EntityItem entityItem)
+    public TileEntityMagnetChest()
     {
-        if (entityItem == null || entityItem.isDead) return false;
+        super(ModTileEntities.MAGNET_CHEST.get());
+    }
+
+    public boolean insertStackFromEntity(ItemEntity entityItem)
+    {
+        if (entityItem == null || !entityItem.isAlive())
+        {
+            return false;
+        }
         else
         {
             ItemStack itemStack = entityItem.getItem().copy();
@@ -30,7 +36,7 @@ public class TileEntityMagnetChest extends TileEntityChest
 
             if (newItemStack.isEmpty())
             {
-                entityItem.setDead();
+                entityItem.remove();
                 return true;
             }
 
@@ -41,67 +47,71 @@ public class TileEntityMagnetChest extends TileEntityChest
 
     public ItemStack insertStack(ItemStack itemStack)
     {
-        int j = this.getSizeInventory();
+        int size = this.getContainerSize();
 
-        for (int k = 0; k < j && !itemStack.isEmpty(); ++k)
+        for (int k = 0; k < size && !itemStack.isEmpty(); ++k)
+        {
             itemStack = this.tryInsertStackToSlot(itemStack, k);
+        }
 
         if (itemStack.isEmpty())
+        {
             itemStack = ItemStack.EMPTY;
+        }
 
         return itemStack;
     }
 
     public ItemStack tryInsertStackToSlot(ItemStack itemStack, int slot)
     {
-        ItemStack slotStack = this.getStackInSlot(slot);
+        ItemStack slotStack = this.getItem(slot);
 
-        if (this.isItemValidForSlot(slot, itemStack))
+        if (this.canPlaceItem(slot, itemStack))
         {
             boolean changed = false;
 
             if (slotStack.isEmpty())
             {
-                int max = Math.min(itemStack.getMaxStackSize(), this.getInventoryStackLimit());
+                int max = Math.min(itemStack.getMaxStackSize(), this.getMaxStackSize());
                 if (itemStack.getCount() <= max)
                 {
-                    this.setInventorySlotContents(slot, itemStack);
+                    this.setItem(slot, itemStack);
                     itemStack = ItemStack.EMPTY;
                 }
                 else
-                    this.setInventorySlotContents(slot, itemStack.splitStack(max));
+                {
+                    this.setItem(slot, itemStack.split(max));
+                }
                 changed = true;
             }
-            else if (ItemStack.areItemsEqual(slotStack, itemStack) && ItemStack.areItemStackTagsEqual(slotStack, itemStack))
+            else if (ItemStack.isSame(slotStack, itemStack) && ItemStack.tagMatches(slotStack, itemStack))
             {
-                int max = Math.min(itemStack.getMaxStackSize(), this.getInventoryStackLimit());
+                int max = Math.min(itemStack.getMaxStackSize(), this.getMaxStackSize());
                 if (slotStack.getCount() < max)
                 {
-                    int l = Math.min(itemStack.getCount(), max - slotStack.getCount());
-                    itemStack.shrink(1);
-                    slotStack.grow(1);
-                    changed = l > 0;
+                    int transfer = Math.min(itemStack.getCount(), max - slotStack.getCount());
+                    itemStack.shrink(transfer);
+                    slotStack.grow(transfer);
+                    changed = transfer > 0;
                 }
             }
 
             if (changed)
-                this.markDirty();
+            {
+                this.setChanged();
+            }
         }
         return itemStack;
     }
 
     @Override
-    public boolean shouldRefresh(World world, BlockPos blockPos, IBlockState oldState, IBlockState newState)
+    public void tick()
     {
-        return oldState.getBlock() != newState.getBlock();
-    }
-
-    @Override
-    public void update()
-    {
-        super.update();
-
-        this.pullItemsIn();
+        super.tick();
+        if (this.level != null)
+        {
+            this.pullItemsIn();
+        }
     }
 
     /**
@@ -111,44 +121,45 @@ public class TileEntityMagnetChest extends TileEntityChest
      */
     public void pullItemsIn()
     {
-        double centreX = this.pos.getX() + 0.5D;
-        double centreY = this.pos.getY() + 0.5D;
-        double centreZ = this.pos.getZ() + 0.5D;
+        double centreX = this.worldPosition.getX() + 0.5D;
+        double centreY = this.worldPosition.getY() + 0.5D;
+        double centreZ = this.worldPosition.getZ() + 0.5D;
 
-        List<EntityItem> entities = this.world.getEntities(EntityItem.class, item -> item.getDistanceSq(centreX, centreY, centreZ) < 16.0D);
+        AxisAlignedBB area = new AxisAlignedBB(this.worldPosition).inflate(4.0D);
+        List<ItemEntity> entities = this.level.getEntitiesOfClass(ItemEntity.class, area,
+                item -> item.distanceToSqr(centreX, centreY, centreZ) < 16.0D);
 
-        for (EntityItem itemEntity : entities)
+        for (ItemEntity itemEntity : entities)
         {
-            double diffX = -itemEntity.posX + centreX;
-            double diffY = -itemEntity.posY + centreY;
-            double diffZ = -itemEntity.posZ + centreZ;
-            double speedMultiper = 0.05D;
-            double d11 = itemEntity.posX - centreX;
-            double d12 = itemEntity.posZ - centreZ;
-            double horizDiffSq = MathHelper.sqrt(diffX * diffX + diffZ * diffZ);
-            double angle = Math.asin(diffX / horizDiffSq);
-            double d15 = Math.abs(MathHelper.sin((float) angle) * speedMultiper);
-            double d16 = Math.abs(MathHelper.cos((float) angle) * speedMultiper);
-            d15 = diffX <= 0.0D ? -d15 : d15;
-            d16 = diffZ <= 0.0D ? -d16 : d16;
-            if (MathHelper.abs((float) (itemEntity.motionX + itemEntity.motionY + itemEntity.motionZ)) >= 0.2D)
+            double diffX = centreX - itemEntity.getX();
+            double diffY = centreY - itemEntity.getY();
+            double diffZ = centreZ - itemEntity.getZ();
+            double speedMultiplier = 0.05D;
+            double horizDist = MathHelper.sqrt(diffX * diffX + diffZ * diffZ);
+            if (horizDist < 1.0E-5D)
+            {
                 continue;
+            }
+            double angle = Math.asin(MathHelper.clamp(diffX / horizDist, -1.0D, 1.0D));
+            double velX = Math.abs(MathHelper.sin((float) angle) * speedMultiplier);
+            double velZ = Math.abs(MathHelper.cos((float) angle) * speedMultiplier);
+            velX = diffX <= 0.0D ? -velX : velX;
+            velZ = diffZ <= 0.0D ? -velZ : velZ;
 
-            itemEntity.motionX = d15;
-            itemEntity.motionY = diffY >= 0.7 ? speedMultiper * 2 : itemEntity.motionY;
-            itemEntity.motionZ = d16;
+            Vector3d motion = itemEntity.getDeltaMovement();
+            if (MathHelper.abs((float) (motion.x + motion.y + motion.z)) >= 0.2D)
+            {
+                continue;
+            }
+
+            double velY = diffY >= 0.7D ? speedMultiplier * 2.0D : motion.y;
+            itemEntity.setDeltaMovement(velX, velY, velZ);
         }
     }
 
     @Override
-    public String getName()
+    protected ITextComponent getDefaultName()
     {
-        return this.hasCustomName() ? super.getName() : "container.magnetChest";
-    }
-
-    @Override
-    public String getGuiID()
-    {
-        return MagneticsMod.MODID + ":" + "magnet_chest";
+        return new TranslationTextComponent("container.magnetics.magnet_chest");
     }
 }

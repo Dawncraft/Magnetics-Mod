@@ -1,45 +1,55 @@
 package io.github.dawncraft.magnetics.block;
 
+import io.github.dawncraft.magnetics.tileentity.ModTileEntities;
 import io.github.dawncraft.magnetics.tileentity.TileEntityMagnetChest;
-import net.minecraft.block.BlockChest;
+import net.minecraft.block.AbstractBlock;
+import net.minecraft.block.BlockState;
+import net.minecraft.block.ChestBlock;
 import net.minecraft.block.SoundType;
-import net.minecraft.block.state.IBlockState;
+import net.minecraft.block.material.Material;
 import net.minecraft.entity.Entity;
-import net.minecraft.entity.item.EntityItem;
+import net.minecraft.entity.item.ItemEntity;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
+import net.minecraft.world.IBlockReader;
 import net.minecraft.world.World;
+import net.minecraftforge.common.ToolType;
 
 /**
  * A magnet chest which can attract items around it.
  *
  * @author QingChenW
  **/
-public class BlockMagnetChest extends BlockChest
+public class BlockMagnetChest extends ChestBlock
 {
     public BlockMagnetChest()
     {
-        super(Type.BASIC);
-        this.setHardness(2.5F);
-        this.setSoundType(SoundType.WOOD);
-        this.setHarvestLevel("axe", 0);
+        super(AbstractBlock.Properties.of(Material.WOOD)
+                .strength(2.5F)
+                .sound(SoundType.WOOD)
+                .harvestTool(ToolType.AXE)
+                .harvestLevel(0),
+                () -> ModTileEntities.MAGNET_CHEST.get());
     }
 
     @Override
-    public TileEntity createNewTileEntity(World worldIn, int meta)
+    public TileEntity newBlockEntity(IBlockReader worldIn)
     {
         return new TileEntityMagnetChest();
     }
 
     @Override
-    public void onEntityCollision(World world, BlockPos pos, IBlockState state, Entity entity)
+    public void entityInside(BlockState state, World world, BlockPos pos, Entity entity)
     {
-        if (!world.isRemote && entity.isEntityAlive())
+        if (!world.isClientSide && entity.isAlive())
         {
-            if (entity instanceof EntityItem)
+            if (entity instanceof ItemEntity)
             {
-                TileEntityMagnetChest tileEntityMagnetChest = (TileEntityMagnetChest) world.getTileEntity(pos);
-                tileEntityMagnetChest.insertStackFromEntity((EntityItem) entity);
+                TileEntity tileEntity = world.getBlockEntity(pos);
+                if (tileEntity instanceof TileEntityMagnetChest)
+                {
+                    ((TileEntityMagnetChest) tileEntity).insertStackFromEntity((ItemEntity) entity);
+                }
             }
         }
     }

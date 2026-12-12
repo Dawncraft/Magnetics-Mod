@@ -1,55 +1,74 @@
 package io.github.dawncraft.magnetics.entity.projectile;
 
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.entity.projectile.EntityThrowable;
-import net.minecraft.util.EnumParticleTypes;
+import io.github.dawncraft.magnetics.entity.ModEntities;
+import io.github.dawncraft.magnetics.item.ModItems;
+import net.minecraft.entity.EntityType;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.projectile.ProjectileItemEntity;
+import net.minecraft.item.Item;
+import net.minecraft.network.IPacket;
+import net.minecraft.particles.ParticleTypes;
 import net.minecraft.util.math.RayTraceResult;
 import net.minecraft.world.World;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.api.distmarker.OnlyIn;
+import net.minecraftforge.fml.network.NetworkHooks;
 
 /**
  * Magnet ball
- * 
+ *
  * @author QingChenW
  */
-public class EntityMagnetBall extends EntityThrowable
+public class EntityMagnetBall extends ProjectileItemEntity
 {
-    public EntityMagnetBall(World world)
+    public EntityMagnetBall(EntityType<? extends EntityMagnetBall> type, World world)
     {
-        super(world);
+        super(type, world);
     }
 
-    public EntityMagnetBall(World world, EntityLivingBase thrower)
+    public EntityMagnetBall(World world, LivingEntity thrower)
     {
-        super(world, thrower);
+        super(ModEntities.MAGNET_BALL.get(), thrower, world);
     }
 
     public EntityMagnetBall(World world, double x, double y, double z)
     {
-        super(world, x, y, z);
+        super(ModEntities.MAGNET_BALL.get(), x, y, z, world);
     }
 
     @Override
-    @SideOnly(Side.CLIENT)
-    public void handleStatusUpdate(byte id)
+    protected Item getDefaultItem()
+    {
+        return ModItems.MAGNET_BALL.get();
+    }
+
+    @Override
+    @OnlyIn(Dist.CLIENT)
+    public void handleEntityEvent(byte id)
     {
         if (id == 3)
         {
             for (int i = 0; i < 8; ++i)
             {
-                this.world.spawnParticle(EnumParticleTypes.SNOWBALL, this.posX, this.posY, this.posZ, 0.0D, 0.0D, 0.0D);
+                this.level.addParticle(ParticleTypes.ITEM_SNOWBALL, this.getX(), this.getY(), this.getZ(), 0.0D, 0.0D, 0.0D);
             }
         }
     }
 
     @Override
-    protected void onImpact(RayTraceResult result)
+    protected void onHit(RayTraceResult result)
     {
-        if (!this.world.isRemote)
+        super.onHit(result);
+        if (!this.level.isClientSide)
         {
-            this.world.setEntityState(this, (byte) 3);
-            this.setDead();
+            this.level.broadcastEntityEvent(this, (byte) 3);
+            this.remove();
         }
+    }
+
+    @Override
+    public IPacket<?> getAddEntityPacket()
+    {
+        return NetworkHooks.getEntitySpawningPacket(this);
     }
 }

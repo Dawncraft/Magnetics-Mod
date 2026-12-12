@@ -1,6 +1,6 @@
 {
     "parent": "item/handheld",
     "textures": {
-        "layer0": "magnetics:items/magnet_pickaxe"
+        "layer0": "magnetics:item/magnet_pickaxe"
     }
 }

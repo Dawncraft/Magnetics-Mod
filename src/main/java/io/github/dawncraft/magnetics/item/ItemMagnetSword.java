@@ -1,80 +1,78 @@
 package io.github.dawncraft.magnetics.item;
 
 import io.github.dawncraft.magnetics.util.Utils;
-import net.minecraft.creativetab.CreativeTabs;
-import net.minecraft.entity.EntityLivingBase;
-import net.minecraft.item.EnumRarity;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.item.IItemTier;
+import net.minecraft.item.ItemGroup;
 import net.minecraft.item.ItemStack;
-import net.minecraft.item.ItemSword;
-import net.minecraft.nbt.NBTTagCompound;
+import net.minecraft.item.Rarity;
+import net.minecraft.item.SwordItem;
+import net.minecraft.nbt.CompoundNBT;
 import net.minecraft.util.NonNullList;
-import net.minecraftforge.common.IRarity;
-import net.minecraftforge.fml.relauncher.Side;
-import net.minecraftforge.fml.relauncher.SideOnly;
 
 /**
  * Magnet sword
  *
  * @author QingChenW
  */
-public class ItemMagnetSword extends ItemSword
+public class ItemMagnetSword extends SwordItem
 {
-    public ItemMagnetSword(ToolMaterial material)
+    public ItemMagnetSword(IItemTier tier, int attackDamageModifier, float attackSpeedModifier, Properties properties)
     {
-        super(material);
+        super(tier, attackDamageModifier, attackSpeedModifier, properties);
     }
 
     @Override
-    public String getTranslationKey(ItemStack stack)
+    public String getDescriptionId(ItemStack stack)
     {
-        return super.getTranslationKey(stack) + (this.isPowered(stack) ? ".powered" : "");
+        return super.getDescriptionId(stack) + (this.isPowered(stack) ? ".powered" : "");
     }
 
     @Override
-    public IRarity getForgeRarity(ItemStack stack)
+    public Rarity getRarity(ItemStack stack)
     {
-        if (this.isPowered(stack)) return EnumRarity.EPIC;
-        return super.getForgeRarity(stack);
+        if (this.isPowered(stack))
+        {
+            return Rarity.EPIC;
+        }
+        return super.getRarity(stack);
     }
 
     @Override
-    @SideOnly(Side.CLIENT)
-    public boolean hasEffect(ItemStack stack)
+    public boolean isFoil(ItemStack stack)
     {
-        return this.isPowered(stack) || super.hasEffect(stack);
+        return this.isPowered(stack) || super.isFoil(stack);
     }
 
     @Override
-    public void getSubItems(CreativeTabs tab, NonNullList<ItemStack> items)
+    public void fillItemCategory(ItemGroup group, NonNullList<ItemStack> items)
     {
-        if (this.isInCreativeTab(tab))
+        if (this.allowdedIn(group))
         {
             items.add(new ItemStack(this));
             ItemStack stack = new ItemStack(this);
-            if (!stack.hasTagCompound()) stack.setTagCompound(new NBTTagCompound());
-            NBTTagCompound nbt = stack.getTagCompound();
-            nbt.setBoolean("isPowered", true);
+            stack.getOrCreateTag().putBoolean("isPowered", true);
             items.add(stack);
         }
     }
 
     @Override
-    public boolean hitEntity(ItemStack stack, EntityLivingBase target, EntityLivingBase attacker)
+    public boolean hurtEnemy(ItemStack stack, LivingEntity target, LivingEntity attacker)
     {
-        super.hitEntity(stack, target, attacker);
-        if (this.isPowered(stack))
+        super.hurtEnemy(stack, target, attacker);
+        if (this.isPowered(stack) && !target.level.isClientSide)
         {
-            Utils.summonLightningBoltAt(attacker, target.world, target.posX, target.posY, target.posZ);
+            Utils.summonLightningBoltAt(attacker, target.level, target.getX(), target.getY(), target.getZ());
         }
         return true;
     }
 
     private boolean isPowered(ItemStack stack)
     {
-        if (stack.hasTagCompound())
+        if (stack.hasTag())
         {
-            NBTTagCompound nbt = stack.getTagCompound();
-            if (nbt.getBoolean("isPowered")) return true;
+            CompoundNBT nbt = stack.getTag();
+            return nbt.getBoolean("isPowered");
         }
         return false;
     }
