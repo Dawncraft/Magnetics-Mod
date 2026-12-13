@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "magnetics:magnet"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "magnetics:magnet"
+      }
+    ]
+  }
+}

@@ -1,0 +1,24 @@
+[versions]
+mmp = "0.1.0"
+minecraft = "26.4"
+fabric-loader = "0.20.1"
+fabric-kotlin = "1.14.1+kotlin.2.4.20"
+fabric-api = "0.169.3+26.4"
+forge = "67.0.4"
+neoforge = "0.24-beta"
+teamreborn-energy = "5.0.0"
+jei = "32.3.0.7"
+cct = "1.122.0"
+
+[libraries]
+fabric-api = { module = "net.fabricmc.fabric-api:fabric-api", version.ref = "fabric-api" }
+teamreborn-energy = { module = "teamreborn:energy", version.ref = "teamreborn-energy" }
+jei-common-api = { module = "mezz.jei:jei-26.4-common-api", version.ref = "jei" }
+jei-fabric-api = { module = "mezz.jei:jei-26.4-fabric-api", version.ref = "jei" }
+jei-neoforge-api = { module = "mezz.jei:jei-26.4-neoforge-api", version.ref = "jei" }
+cct-core-api = { module = "cc.tweaked:cc-tweaked-26.3-core-api", version.ref = "cct" }
+cct-fabric-api = { module = "cc.tweaked:cc-tweaked-26.3-fabric-api", version.ref = "cct" }
+cct-neoforge-api = { module = "cc.tweaked:cc-tweaked-26.3-forge-api", version.ref = "cct" }
+
+[plugins]
+mmp = { id = "io.github.dawncraft.mmp", version.ref = "mmp" }

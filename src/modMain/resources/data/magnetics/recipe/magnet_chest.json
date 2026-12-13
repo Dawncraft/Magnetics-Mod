@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:chest",
+    "magnetics:magnet"
+  ],
+  "result": {
+    "id": "magnetics:magnet_chest",
+    "count": 1
+  }
+}

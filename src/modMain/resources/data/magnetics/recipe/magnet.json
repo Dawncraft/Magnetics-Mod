@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "B R",
+    "M M",
+    "MMM"
+  ],
+  "key": {
+    "M": "#c:ingots/magnet",
+    "B": "#c:gems/lapis",
+    "R": "#c:dusts/redstone"
+  },
+  "result": {
+    "id": "magnetics:magnet"
+  }
+}

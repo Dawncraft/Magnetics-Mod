@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X X",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": "#c:ingots/magnet"
+  },
+  "result": {
+    "id": "magnetics:magnet_chestplate"
+  }
+}

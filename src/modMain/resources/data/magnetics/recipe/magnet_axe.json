@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XX",
+    "X#",
+    " #"
+  ],
+  "key": {
+    "X": "#c:ingots/magnet",
+    "#": "#c:rods/wooden"
+  },
+  "result": {
+    "id": "magnetics:magnet_axe"
+  }
+}

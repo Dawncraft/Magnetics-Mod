@@ -1,0 +1,39 @@
+{
+  "schemaVersion": 1,
+  "id": "${MOD_ID}",
+  "version": "${VERSION}",
+  "name": "${MOD_NAME}",
+  "description": "${MOD_DESCRIPTION}",
+  "authors": [
+    "${MOD_AUTHORS}"
+  ],
+  "contact": {
+    "homepage": "https://github.com/Dawncraft/Magnetics-Mod",
+    "issues": "https://github.com/Dawncraft/Magnetics-Mod/issues",
+    "sources": "https://github.com/Dawncraft/Magnetics-Mod"
+  },
+  "license": "${MOD_LICENSE}",
+  "icon": "magnetics_logo.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "io.github.dawncraft.magnetics.fabric.MagneticsFabricMod"
+    ],
+    "client": [
+      "io.github.dawncraft.magnetics.fabric.MagneticsFabricClientMod"
+    ],
+    "jei_mod_plugin": [
+      "io.github.dawncraft.magnetics.jei.MagneticsJeiPlugin"
+    ]
+  },
+  "accessWidener": "magnetics.accesswidener",
+  "mixins": [
+    "magnetics.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.20.0",
+    "fabric-api": "*",
+    "fabric-language-kotlin": ">=1.14.1",
+    "minecraft": "${MC_VERSION}"
+  }
+}

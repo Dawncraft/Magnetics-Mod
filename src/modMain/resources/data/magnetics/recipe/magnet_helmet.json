@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "XXX",
+    "X X"
+  ],
+  "key": {
+    "X": "#c:ingots/magnet"
+  },
+  "result": {
+    "id": "magnetics:magnet_helmet"
+  }
+}

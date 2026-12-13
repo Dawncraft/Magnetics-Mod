@@ -1,9 +1,0 @@
-{
-    "pack": {
-        "description": {
-            "text": "Magnetics Mod resources"
-        },
-        "pack_format": 34,
-        "supported_formats": [34, 48]
-    }
-}

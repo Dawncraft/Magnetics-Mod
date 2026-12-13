@@ -1,0 +1,6 @@
+{
+  "parent": "block/cube_all",
+  "textures": {
+    "all": "magnetics:block/raw_magnet_block"
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "model": {
+    "type": "minecraft:special",
+    "base": "magnetics:item/magnet_chest",
+    "model": {
+      "type": "minecraft:chest",
+      "texture": "magnetics:magnetic"
+    }
+  }
+}

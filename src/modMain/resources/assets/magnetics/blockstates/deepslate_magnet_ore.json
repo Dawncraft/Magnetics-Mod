@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "magnetics:block/deepslate_magnet_ore"
+    }
+  }
+}

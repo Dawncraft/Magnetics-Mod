@@ -1,0 +1,7 @@
+{
+  "type": "magnetics:lightning_strike",
+  "ingredient": "#c:ingots/iron",
+  "result": {
+    "id": "magnetics:magnet_ingot"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "X X",
+    "X#X",
+    "XMX"
+  ],
+  "key": {
+    "X": "#c:ingots/iron",
+    "#": "#c:rods/wooden",
+    "M": "magnetics:magnet"
+  },
+  "result": {
+    "id": "magnetics:magnet_rail",
+    "count": 6
+  }
+}

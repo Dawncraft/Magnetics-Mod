@@ -5,6 +5,7 @@ bin
 .metadata
 .classpath
 .project
+eclipse
 
 # idea
 out
@@ -13,10 +14,14 @@ out
 *.iml
 .idea
 
+# kotlin
+.kotlin
+
 # gradle
 build
 .gradle
 
-# other
-eclipse
+# minecraft runs
 run
+run-*
+mcmodsrepo

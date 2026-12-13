@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "MMM",
+    "MMM",
+    "MMM"
+  ],
+  "key": {
+    "M": "#c:ingots/magnet"
+  },
+  "result": {
+    "id": "magnetics:magnet_block"
+  }
+}

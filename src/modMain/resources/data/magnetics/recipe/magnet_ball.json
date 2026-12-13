@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#c:ingots/magnet"
+  ],
+  "result": {
+    "id": "magnetics:magnet_ball",
+    "count": 4
+  }
+}

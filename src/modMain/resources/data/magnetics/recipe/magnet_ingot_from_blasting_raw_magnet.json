@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:blasting",
+  "group": "magnet_ingot",
+  "ingredient": "#c:raw_materials/magnet",
+  "result": {
+    "id": "magnetics:magnet_ingot"
+  },
+  "experience": 0.7,
+  "cookingtime": 100
+}

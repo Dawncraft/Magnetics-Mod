@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "magnetics:block/raw_magnet_block"
+    }
+  }
+}

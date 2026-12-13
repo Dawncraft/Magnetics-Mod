@@ -1,0 +1,31 @@
+modLoader = "javafml"
+loaderVersion = "[1,)"
+license = "${MOD_LICENSE}"
+issueTrackerURL = "https://github.com/Dawncraft/Magnetics-Mod/issues"
+
+[[mixins]]
+config = "magnetics.mixins.json"
+
+[[mods]]
+modId = "${MOD_ID}"
+version = "${VERSION}"
+displayName = "${MOD_NAME}"
+displayURL = "https://github.com/Dawncraft/Magnetics-Mod"
+bannerFile = "magnetics_logo.png"
+credits = "Mojang, NeoForge and FML"
+authors = "${MOD_AUTHORS}"
+description = '''${MOD_DESCRIPTION}'''
+
+[[dependencies.${MOD_ID}]]
+    modId = "neoforge"
+    type = "required"
+    versionRange = "[26.4,)"
+    ordering = "NONE"
+    side = "BOTH"
+
+[[dependencies.${MOD_ID}]]
+    modId = "minecraft"
+    type = "required"
+    versionRange = "[${MC_VERSION},)"
+    ordering = "NONE"
+    side = "BOTH"

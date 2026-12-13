@@ -1,0 +1,13 @@
+{
+  "replace": false,
+  "values": [
+    "magnetics:magnet_ore",
+    "magnetics:deepslate_magnet_ore",
+    "magnetics:raw_magnet_block",
+    "magnetics:magnet_block",
+    "magnetics:magnet_door",
+    "magnetics:magnet_rail",
+    "magnetics:lightning_arrester",
+    "magnetics:pos_terminal"
+  ]
+}

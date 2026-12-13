@@ -1,0 +1,15 @@
+{
+  "type": "magnetics:lightning_strike",
+  "ingredient": "magnetics:magnet_wand",
+  "result": {
+    "id": "magnetics:magnet_wand",
+    "components": {
+      "magnetics:powered": true,
+      "minecraft:rarity": "epic",
+      "minecraft:enchantment_glint_override": true,
+      "minecraft:item_name": {
+        "translate": "item.magnetics.magnet_wand.powered"
+      }
+    }
+  }
+}
